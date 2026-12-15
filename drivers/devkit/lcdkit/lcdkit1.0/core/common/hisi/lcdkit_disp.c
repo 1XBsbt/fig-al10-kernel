@@ -2190,7 +2190,7 @@ static int find_cmd_by_mipi_clk(struct hisi_fb_data_type *hisifd, uint32_t clk_v
 
 static int snd_mipi_clk_disable_esd = 0;
 
-static int lcdkit_snd_mipi_clk_cmd_store(struct platform_device *pdev, uint32_t clk_val)
+static ssize_t lcdkit_snd_mipi_clk_cmd_store(struct platform_device *pdev, uint32_t clk_val)
 {
 	int ret = 0;
 	struct hisi_fb_data_type *hisifd = NULL;
@@ -2469,7 +2469,7 @@ static int lcdkit_fps_scence_handle(struct platform_device* pdev, uint32_t scenc
 
 }
 
-static int lcdkit_fps_updt_handle(void* pdata)
+static int lcdkit_fps_updt_handle(struct platform_device *pdata)
 {
     int ret = 0;
 
@@ -2486,7 +2486,7 @@ static int lcdkit_fps_updt_handle(void* pdata)
     return ret;
 }
 
-static int lcdkit_ce_mode_show(void* pdata, char* buf)
+static ssize_t lcdkit_ce_mode_show(struct platform_device *pdata, char* buf)
 {
     int ret = 0;
 
@@ -2503,7 +2503,7 @@ static int lcdkit_ce_mode_show(void* pdata, char* buf)
     return ret;
 }
 
-static int lcdkit_ce_mode_store(void* pdata, const char* buf, size_t count)
+static ssize_t lcdkit_ce_mode_store(struct platform_device *pdata, const char* buf, size_t count)
 {
     int ret = 0;
     unsigned long val = 0;
@@ -2539,7 +2539,7 @@ static int lcdkit_ce_mode_store(void* pdata, const char* buf, size_t count)
     return ret;
 }
 
-static int lcdkit_rgbw_set_func(struct hisi_fb_data_type* hisifd)
+static ssize_t lcdkit_rgbw_set_func(struct hisi_fb_data_type* hisifd)
 {
     BUG_ON(hisifd == NULL);
 	int ret = 0;
@@ -2560,7 +2560,7 @@ static int lcdkit_rgbw_set_func(struct hisi_fb_data_type* hisifd)
     return ret;
 }
 
-int lcdkit_hbm_set_func(struct hisi_fb_data_type *hisifd)
+ssize_t lcdkit_hbm_set_func(struct hisi_fb_data_type *hisifd)
 {
     int ret = 0;
     struct hisi_panel_info* pinfo = NULL;
@@ -3012,7 +3012,7 @@ static void lcdkit_read_project_id(void)
 	LCDKIT_INFO("project_id = %s\n", g_project_id);
 }
 
-static int lcdkit_color_param_get_func(struct hisi_fb_data_type* hisifd)
+static ssize_t lcdkit_color_param_get_func(struct hisi_fb_data_type* hisifd)
 {
 	int ret = 0;
     struct hisi_panel_info* pinfo = NULL;

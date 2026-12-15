@@ -391,7 +391,7 @@ int ilitek_fw_update_boot(char *file_name) {
 	return ret ;
 }
 
-int ilitek_fw_update_sd(char *file_name) {
+int ilitek_fw_update_sd(void) {
 	int ret = 0;
 	ilitek_data->force_upgrade = true;
 	ret =  ilitek_fw_update(ILITEK_FW_FILENAME_SD);

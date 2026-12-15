@@ -136,7 +136,7 @@ static int act_release(struct inode *node, struct file *filp)
 {
     struct act_cdev_data *data = NULL;
 	struct act_cdev_data *temp_data = NULL;
-    unsigned long flags    = NULL;
+    unsigned long flags    = 0;
     int ret = 0;    
     
     //获取信号量 spinlock_irq_save(lock)
@@ -160,7 +160,7 @@ static int act_release(struct inode *node, struct file *filp)
 static ssize_t act_read(struct file *filp, char __user *buf, size_t size, loff_t *ppos)
 {
     int ret = 0;
-    unsigned long flags    = NULL;
+    unsigned long flags    = 0;
     struct act_cdev_data *data = NULL;
 
     printk(KERN_INFO "Enter act_read size_t(%zu).\n", size);

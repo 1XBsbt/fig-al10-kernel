@@ -1516,8 +1516,13 @@ static int ilitek_regs_operate(struct ts_regs_info *info)
 {
 	int retval = NO_ERR;
 	u8 value[TS_MAX_REG_VALUE_NUM] = { 0 };
-	u8 value_tmp = info->values[0];
+	u8 addr;
 	int i = 0;
+
+	if (!info || info->addr > 0xff || info->num <= 0 ||
+	    info->num > TS_MAX_REG_VALUE_NUM || info->bit < 0)
+		return -EINVAL;
+	addr = info->addr;
 
 	TS_LOG_INFO("addr(%d),op_action(%d),bit(%d),num(%d)\n", info->addr,
 		    info->op_action, info->bit, info->num);
@@ -1532,7 +1537,7 @@ static int ilitek_regs_operate(struct ts_regs_info *info)
 			value[i] = info->values[i];
 		}
 
-		retval = ilitek_i2c_write(&info->addr, 1);
+		retval = ilitek_i2c_write(&addr, 1);
 		if (retval < 0) {
 			TS_LOG_ERR("TS_ACTION_READ error, addr(%d)\n",info->addr);
 			retval = -EINVAL;
@@ -1541,7 +1546,7 @@ static int ilitek_regs_operate(struct ts_regs_info *info)
 
 		break;
 	case TS_ACTION_READ:
-		retval = ilitek_i2c_read(&info->addr, 1, value, info->num);
+		retval = ilitek_i2c_read(&addr, 1, value, info->num);
 		if (retval < 0) {
 			TS_LOG_ERR("TS_ACTION_READ error, addr(%d)\n",info->addr);
 			retval = -EINVAL;

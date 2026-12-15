@@ -2179,7 +2179,7 @@ static void synap_parse_touch_switch_reg(struct ts_kit_device_data *chip_data, s
 	const char *raw_data_dts = NULL;
 	char *producer = NULL;
 	int projectid_lenth = 0;
-	char *adv_width = NULL;
+	const char *adv_width = NULL;
 
 	ts_kit_anti_false_touch_param_achieve(chip_data);
 	if (rmi4_data->synaptics_chip_data->projectid_len) {
@@ -7482,7 +7482,7 @@ static void synaptics_rmi4_f12_abs_report(struct synaptics_rmi4_data *rmi4_data,
 	}
 
 	data = (struct synaptics_rmi4_f12_finger_data *)fhandler->data;
-	eratio_data = (struct synaptics_rmi4_f12_finger_data *)fhandler->eratio_data;
+	eratio_data = (struct synaptics_rmi4_f12_eratio_data *)fhandler->eratio_data;
 	TS_LOG_DEBUG("Number of fingers = %d\n", fingers_to_process);
 
 	for (finger = 0; finger < fingers_to_process; finger++) {

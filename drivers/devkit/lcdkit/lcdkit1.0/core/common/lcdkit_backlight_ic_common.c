@@ -627,7 +627,7 @@ void lcdkit_parse_backlight_ic_config(struct device_node *np)
     struct property *prop = NULL;
 
     LCDKIT_INFO("lcdkit_parse_backlight_ic_config\n");
-    if(!chip_name || !*chip_name || !strcmp(chip_name,"default") ||(NULL == np))
+    if(!*chip_name || !strcmp(chip_name,"default") ||(NULL == np))
     {
         return;
     }

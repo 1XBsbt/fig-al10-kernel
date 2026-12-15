@@ -453,7 +453,7 @@ void ilitek_i2c_irq_disable(void);
 int ilitek_reset(int delay);
 void ilitek_set_finish_init_flag(void);
 int ilitek_fw_update_boot(char *file_name);
-int ilitek_fw_update_sd(char *file_name);
+int ilitek_fw_update_sd(void);
 int ilitek_get_raw_data(struct ts_rawdata_info *info, struct ts_cmd_node *out_cmd);
 int ilitek_get_debug_data(struct ts_diff_data_info *info, struct ts_cmd_node *out_cmd);
 int ilitek_glove_switch(struct ts_glove_info *info);

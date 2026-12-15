@@ -234,6 +234,23 @@ static int *rx_delta_buf = NULL;
 static signed int *g_td43xx_rt95_part_one = NULL;
 static signed int *g_td43xx_rt95_part_two = NULL;
 extern char synaptics_raw_data_limit_flag;
+/* Legacy reports use text in the same kmalloc buffers as numeric reports. */
+static bool syna_report_text(void *storage, const char *text, bool reset)
+{
+	char *dst = storage;
+	size_t capacity, used, len;
+
+	if (!dst)
+		return false;
+	capacity = ksize(storage);
+	used = reset ? 0 : strnlen(dst, capacity);
+	len = strlen(text);
+	if (used >= capacity || len >= capacity - used)
+		return false;
+	memcpy(dst + used, text, len + 1);
+	return true;
+}
+
 static int mmi_buf_size;
 static int mmi_hybrid_abs_delta = 0;
 static int rawdata_size;
@@ -2436,7 +2453,10 @@ static int td43xx_ee_short_normalize_data(signed short * image)
 		} else {
 			tx_rx_delta_size = (TX_RX_BUF_MAX<=(tx_num*rx_num*MAX_CAP_DATA_SIZE))?TX_RX_BUF_MAX:(tx_num*rx_num*MAX_CAP_DATA_SIZE);
 		}
-		snprintf(g_td43xx_rt95_part_two, PART_ONE_LIMIT_LENGTH, "%s\n", "part_two:");
+		if (!syna_report_text(g_td43xx_rt95_part_two, "part_two:\n", true)) {
+			retval = -ENOSPC;
+			goto exit;
+		}
 		lens += PART_ONE_LIMIT_LENGTH;
 	} else {
 		retval = -ENOMEM;
@@ -2455,7 +2475,10 @@ static int td43xx_ee_short_normalize_data(signed short * image)
 					TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 					goto exit;
 				}
-				strncat(g_td43xx_rt95_part_two, buf ,sizeof(buf));
+				if (!syna_report_text(g_td43xx_rt95_part_two, buf, false)) {
+					retval = -ENOSPC;
+					goto exit;
+				}
 				if (!((j+EESHORT_PRINT_SHIFT_LENGTH)%rx_num)) {
 					lens += EESHORT_PRINT_SHIFT_LENGTH;
 					if (lens > tx_rx_delta_size) {
@@ -2463,7 +2486,10 @@ static int td43xx_ee_short_normalize_data(signed short * image)
 						TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 						goto exit;
 					}
-					strncat(g_td43xx_rt95_part_two, "\n", EESHORT_PRINT_SHIFT_LENGTH);
+					if (!syna_report_text(g_td43xx_rt95_part_two, "\n", false)) {
+						retval = -ENOSPC;
+						goto exit;
+					}
 				}
 			}
 			else {
@@ -2476,7 +2502,10 @@ static int td43xx_ee_short_normalize_data(signed short * image)
 					TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 					goto exit;
 				}
-				strncat(g_td43xx_rt95_part_two, buf ,sizeof(buf));
+				if (!syna_report_text(g_td43xx_rt95_part_two, buf, false)) {
+					retval = -ENOSPC;
+					goto exit;
+				}
 				if (!((j+EESHORT_PRINT_SHIFT_LENGTH)%rx_num)) {
 					lens += EESHORT_PRINT_SHIFT_LENGTH;
 					if (lens > tx_rx_delta_size) {
@@ -2484,7 +2513,10 @@ static int td43xx_ee_short_normalize_data(signed short * image)
 						TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 						goto exit;
 					}
-					strncat(g_td43xx_rt95_part_two, "\n", EESHORT_PRINT_SHIFT_LENGTH);
+					if (!syna_report_text(g_td43xx_rt95_part_two, "\n", false)) {
+						retval = -ENOSPC;
+						goto exit;
+					}
 				}
 			}
 			if (temp < part_two_limit) {
@@ -2591,7 +2623,10 @@ static int td43xx_ee_short_report(void)
 		} else {
 			tx_rx_delta_size = (TX_RX_BUF_MAX<=(tx_num*rx_num*MAX_CAP_DATA_SIZE))?TX_RX_BUF_MAX:(tx_num*rx_num*MAX_CAP_DATA_SIZE);
 		}
-		snprintf(g_td43xx_rt95_part_one, PART_ONE_LIMIT_LENGTH, "%s\n", "part_one:");
+		if (!syna_report_text(g_td43xx_rt95_part_one, "part_one:\n", true)) {
+			TestResult = TEST_FAIL;
+			goto exit;
+		}
 		lens += PART_ONE_LIMIT_LENGTH;
 	} else {
 		TestResult = TEST_FAIL;
@@ -2608,7 +2643,10 @@ static int td43xx_ee_short_report(void)
 			TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 			goto exit;
 		}
-		strncat(g_td43xx_rt95_part_one, buf ,sizeof(buf));
+		if (!syna_report_text(g_td43xx_rt95_part_one, buf, false)) {
+			TestResult = TEST_FAIL;
+			goto exit;
+		}
 		if (!((i+EESHORT_PRINT_SHIFT_LENGTH)%rx_num)) {
 			lens += EESHORT_PRINT_SHIFT_LENGTH;
 			if (lens > tx_rx_delta_size) {
@@ -2616,7 +2654,10 @@ static int td43xx_ee_short_report(void)
 				TS_LOG_ERR("%s(%d), lens is %d larger than buffer\n", __func__, __LINE__,lens);
 				goto exit;
 			}
-			strncat(g_td43xx_rt95_part_one, "\n", EESHORT_PRINT_SHIFT_LENGTH);
+			if (!syna_report_text(g_td43xx_rt95_part_one, "\n", false)) {
+				TestResult = TEST_FAIL;
+				goto exit;
+			}
 		}
 		td43xx_rt95_part_one[i] = (td43xx_rt95_part_one[i] > part_one_limit) ? EE_SHORT_TEST_FAIL : EE_SHORT_TEST_PASS;
 		k += NORMAL_NUM_TWO;
@@ -2992,14 +3033,20 @@ static int f54_delta_rx2_report(void)
 			}
 		}
 	} else {
-		snprintf(rx_delta_buf, MAX_CAP_DATA_SIZE, "%s\n", "RX:");
+		if (!syna_report_text(rx_delta_buf, "RX:\n", true)) {
+			ret = TEST_FAIL;
+			goto error_release_mem;
+		}
 		for ( i = 0; i < mmi_buf_size; i+=2)
 		{
 			Rawimage_rx1 = (f54->mmi_buf[i]) | (f54->mmi_buf[i+1] << SHIFT_ONE_BYTE);
 			Rawimage_rx2 = (f54->mmi_buf[i+2]) | (f54->mmi_buf[i+3] << SHIFT_ONE_BYTE);
 			Rawimage_rx = abs(Rawimage_rx2 - Rawimage_rx1);
 			snprintf(buf, sizeof(buf),"%3d,", Rawimage_rx);
-			strncat(rx_delta_buf, buf ,sizeof(buf));
+			if (!syna_report_text(rx_delta_buf, buf, false)) {
+				ret = TEST_FAIL;
+				goto error_release_mem;
+			}
 			rxdelt_cap_abslimit = abs_rxdelt_cap_limit[i/2 - step];
 			if (Rawimage_rx <= rxdelt_cap_abslimit){
 				Result++;
@@ -3012,7 +3059,10 @@ static int f54_delta_rx2_report(void)
 				i += 2;
 				j = 0;
 				step += 1;
-				strncat(rx_delta_buf, "\n", 1);
+				if (!syna_report_text(rx_delta_buf, "\n", false)) {
+					ret = TEST_FAIL;
+					goto error_release_mem;
+				}
 			}
 		}
 	}
@@ -3105,7 +3155,10 @@ static int f54_delta_tx2_report(void)
 
 	}else{
 
-		snprintf(tx_delta_buf, MAX_CAP_DATA_SIZE, "\n%s\n", "TX:");
+		if (!syna_report_text(tx_delta_buf, "\nTX:\n", true)) {
+			ret = TEST_FAIL;
+			goto error_release_mem;
+		}
 		for ( i = 0, j = 0; i < mmi_buf_size; i+=2, j++)
 			Rawimage_tx[j] = (f54->mmi_buf[i]) | (f54->mmi_buf[i+1] << SHIFT_ONE_BYTE);
 
@@ -3117,7 +3170,10 @@ static int f54_delta_tx2_report(void)
 				Rawimage_delta_tx = abs(Rawimage_tx[(tx_n+1)*columns_size+rx_n]
 					- Rawimage_tx[tx_n*columns_size+rx_n]);
 				snprintf(buf, sizeof(buf),"%3d,", Rawimage_delta_tx);
-				strncat(tx_delta_buf, buf ,sizeof(buf));
+				if (!syna_report_text(tx_delta_buf, buf, false)) {
+					ret = TEST_FAIL;
+					goto error_release_mem;
+				}
 				if(Rawimage_delta_tx <= txdelt_cap_abslimit){
 					Result++;
 				}
@@ -3125,7 +3181,10 @@ static int f54_delta_tx2_report(void)
 					TS_LOG_ERR("[%d,%d]\n",tx_n*columns_size+rx_n,Rawimage_delta_tx);
 				}
 			}
-			strncat(tx_delta_buf, "\n", 1);
+			if (!syna_report_text(tx_delta_buf, "\n", false)) {
+				ret = TEST_FAIL;
+				goto error_release_mem;
+			}
 		}
 	}
 	if (Result == (mmi_buf_size/2 - columns_size)) {

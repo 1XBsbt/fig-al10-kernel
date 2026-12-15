@@ -317,7 +317,7 @@ static void hisp110_save_rpmsg_data(void *data, int len)
  *********************************************/
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
-static void
+static int
 hisp110_rpmsg_ept_cb(struct rpmsg_device *rpdev,
 			 void *data, int len, void *priv, u32 src)
 #else
@@ -334,16 +334,31 @@ hisp110_rpmsg_ept_cb(struct rpmsg_channel *rpdev,
 	cam_debug("Enter %s\n", __func__);
 	if (NULL == hisi_serv){
 		cam_err("func %s: hisi_serv is NULL",__func__);
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+		return -EINVAL;
+#else
 		return;
+#endif
 	}
 	if (NULL == data){
 		cam_err("func %s: data is NULL",__func__);
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+		return -EINVAL;
+#else
 		return;
+#endif
 	}
 
 	if (len <= 0){
 		cam_err("func %s: len = %d",__func__, len);
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+		return -EINVAL;
+#else
 		return;
+#endif
 	}
 
 	if (RPMSG_CONNECTED != hisi_serv->state) {
@@ -363,6 +378,9 @@ hisp110_rpmsg_ept_cb(struct rpmsg_channel *rpdev,
 	/* save the data and wait for hisp110_recv_rpmsg to get the data*/
 	hisp110_save_rpmsg_data(data, len);
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+	return 0;
+#endif
 }
 
 char const *hisp110_get_name(hisp_intf_t *i)
@@ -701,7 +719,7 @@ static void hisp110_rpmsg_remove(struct rpmsg_channel *rpdev)
 }
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
-static void
+static int
 hisp110_rpmsg_driver_cb(struct rpmsg_device *rpdev,
 			void *data, int len, void *priv, u32 src)
 #else
@@ -715,10 +733,18 @@ hisp110_rpmsg_driver_cb(struct rpmsg_channel *rpdev,
 		__LINE__);
     if (NULL == data || len <= 0){
         cam_err("%s: data(%pK) len(%d)",__func__, data, len);
-        return;
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+		return -EINVAL;
+#else
+		return;
+#endif
     }
 	print_hex_dump(KERN_DEBUG, __func__, DUMP_PREFIX_NONE, 16, 1,
 			   data, len, true);
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0))
+	return 0;
+#endif
 }
 
 static int
