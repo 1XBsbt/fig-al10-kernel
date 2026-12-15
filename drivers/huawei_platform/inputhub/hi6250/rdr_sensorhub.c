@@ -855,7 +855,7 @@ static int rdr_sensorhub_init_early(void)
     return ret;
 }
 
-static int sensorhub_panic_notify(void)
+static int sensorhub_panic_notify(struct notifier_block *nb, unsigned long event, void *data)
 {
     hwlog_warn("%s start\n", __func__);
     int timeout = 100;

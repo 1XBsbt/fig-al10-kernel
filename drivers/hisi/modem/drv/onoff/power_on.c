@@ -172,7 +172,7 @@ static s32 bsp_power_ctrl_read_cb(void)
  调用函数  :
  被调函数  :
 *****************************************************************************/
-static int __init his_boot_probe(struct platform_device *pdev)
+static int his_boot_probe(struct platform_device *pdev)
 {
     int rt;
     u32 channel_id = ICC_CHN_IFC << 16 | IFC_RECV_FUNC_ONOFF;

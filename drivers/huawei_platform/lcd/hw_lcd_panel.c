@@ -369,7 +369,12 @@ static int hw_lcd_info_init(struct device_node* np, struct hisi_panel_info* pinf
 	OF_PROPERTY_READ_U8_RETURN(np, "hisilicon,dss-panel-frc-enable", &pinfo->frc_enable);
 	OF_PROPERTY_READ_U8_RETURN(np, "hisilicon,dss-panel-esd-enable", &pinfo->esd_enable);
 	OF_PROPERTY_READ_U8_RETURN(np, "hisilicon,dss-panel-esd-skip-mipi-check", &pinfo->esd_skip_mipi_check);
-	OF_PROPERTY_READ_U32_RETURN(np, "hisilicon,dss-panel-pxl-clk", &pinfo->pxl_clk_rate);
+	{
+		u32 value = pinfo->pxl_clk_rate;
+
+		OF_PROPERTY_READ_U32_RETURN(np, "hisilicon,dss-panel-pxl-clk", &value);
+		pinfo->pxl_clk_rate = value;
+	}
 	OF_PROPERTY_READ_U32_RETURN(np, "hisilicon,dss-panel-pxl-clk-div", &pinfo->pxl_clk_rate_div);
 	OF_PROPERTY_READ_U8_RETURN(np, "hisilicon,dss-panel-dirt-updt-support", &pinfo->dirty_region_updt_support);
 	OF_PROPERTY_READ_U8_RETURN(np, "hisilicon,dss-panel-dsi-upt-support", &pinfo->dsi_bit_clk_upt_support);
@@ -443,7 +448,12 @@ static int hw_lcd_info_init(struct device_node* np, struct hisi_panel_info* pinf
 	/*dynamic fps info*/
 	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-panel-fps", &pinfo->fps, 60);
 	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-panel-fps-updt", &pinfo->fps_updt, 60);
-	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-panel-fps-updt-support", &pinfo->fps_updt_support, 0);
+	{
+		u32 value = pinfo->fps_updt_support;
+
+		OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-panel-fps-updt-support", &value, 0);
+		pinfo->fps_updt_support = value;
+	}
 	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-ldi-lfps-h-back-porch", &pinfo->ldi_lfps.h_back_porch, 0);
 	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-ldi-lfps-h-front-porch", &pinfo->ldi_lfps.h_front_porch, 0);
 	OF_PROPERTY_READ_U32_DEFAULT(np, "hisilicon,dss-ldi-lfps-h-pulse-width", &pinfo->ldi_lfps.h_pulse_width, 0);
@@ -2769,7 +2779,7 @@ static struct hisi_fb_panel_data hw_lcd_data = {
 *function:panel driver probe
 *@pdev:platform device
 */
-static int __init hw_lcd_probe(struct platform_device* pdev)
+static int hw_lcd_probe(struct platform_device* pdev)
 {
 	struct hisi_panel_info* pinfo = NULL;
 	struct device_node* np = NULL;

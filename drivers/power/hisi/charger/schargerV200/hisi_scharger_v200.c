@@ -325,8 +325,8 @@ static ssize_t hi6522_sysfs_show(struct device *dev,
 	struct hi6522_sysfs_field_info *info2;
 #ifdef CONFIG_HISI_DEBUG_FS
 	int ret;
+	u8 v;
 #endif
-    u8 v;
 
 	info = hi6522_sysfs_field_lookup(attr->attr.name);
 	if (!info)
@@ -352,9 +352,10 @@ static ssize_t hi6522_sysfs_show(struct device *dev,
 	ret = hi6522_read_mask(info->reg, info->mask, info->shift, &v);
 	if (ret)
 		return ret;
-#endif
-
 	return scnprintf(buf, PAGE_SIZE, "0x%hhx\n", v);
+#else
+	return -EOPNOTSUPP;
+#endif
 }
 
 /**********************************************************

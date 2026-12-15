@@ -549,7 +549,7 @@ static ssize_t lcd_dbg_write(
 		case LCD_DBG_PANEL_VSP_VSN:
 			lcd_dbg_enable_vsp_vsn(1);
 			cur++;
-			ret = strict_strtoul(cur, 0, &val);
+			ret = kstrtoint(cur, 0, &val);
 			if (ret) {
 				HISI_FB_ERR("strict_strtoul error!\n");
 				goto err_handle;

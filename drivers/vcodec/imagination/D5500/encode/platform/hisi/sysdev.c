@@ -32,7 +32,7 @@ static void* reg_base_addr;
 static SYSDEVU_sInfo *gpsInfo = IMG_NULL;
 static bool device_detected = IMG_FALSE;
 struct clk *clk;
-unsigned long  enc_clk_rate = 0;
+static u32 enc_clk_rate;
 
 struct regulator *gvenc_regulator;
 int driver_probe(struct platform_device *ofdev);
@@ -173,7 +173,7 @@ int driver_probe(struct platform_device *ofdev) {
     if (IS_ERR_OR_NULL(clk))
     {
         pr_err("clk venc not found!");
-        ret = PTR_ERR(clk); return;
+        return clk ? PTR_ERR(clk) : -ENODEV;
     }
     ret = clk_set_rate(clk,enc_clk_rate);
     if (ret)
@@ -185,7 +185,7 @@ int driver_probe(struct platform_device *ofdev) {
 		gvenc_regulator = devm_regulator_get(&ofdev->dev, "ldo_venc");
 		if (IS_ERR(gvenc_regulator)) {
 			printk("[VXE]Couldn't get regulator [%s]! \n", __func__);
-			return;
+			return PTR_ERR(gvenc_regulator);
 		}
 #endif
 	

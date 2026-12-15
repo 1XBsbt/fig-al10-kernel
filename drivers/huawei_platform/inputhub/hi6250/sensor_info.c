@@ -353,7 +353,7 @@ struct charge_current_mag  charge_current_data;
 
 static unsigned char tp_color_buf[TP_COLOR_BUF_SIZE] = { 0 };
 
-void read_tp_module_notify(struct notifier_block *nb,
+int read_tp_module_notify(struct notifier_block *nb,
 			unsigned long action, void *data);
 
 static struct notifier_block readtp_notify = {
@@ -3344,12 +3344,12 @@ void set_tmd2745_als_extend_parameters(void)
 
 extern void resend_als_parameters_to_mcu(void);
 
-void read_tp_module_notify(struct notifier_block *nb,
+int read_tp_module_notify(struct notifier_block *nb,
 			unsigned long action, void *data)
 {
 	hwlog_info("%s, start!\n", __func__);
 	if(action == TS_PANEL_UNKNOWN){
-		return;
+		return NOTIFY_DONE;
 	}
 	mutex_lock(&mutex_set_para);
 	tp_manufacture = action;
@@ -3362,13 +3362,14 @@ void read_tp_module_notify(struct notifier_block *nb,
 	}else{
 		hwlog_info("%s, not get sensor yet!\n", __func__);
 		mutex_unlock(&mutex_set_para);
-		return;
+		return NOTIFY_DONE;
 	}
 	mutex_unlock(&mutex_set_para);
 	hwlog_info("%s, get tp module type = %d\n", __func__, tp_manufacture);
 	if(1 == send_para_flag){
 		resend_als_parameters_to_mcu();
 	}
+	return NOTIFY_OK;
 }
 
 void read_is_cali_supported(struct device_node *dn)
@@ -3507,10 +3508,19 @@ void read_als_data_from_dts(struct device_node *dn)
 	read_sensorlist_info(dn, ALS);
 	ret = of_property_read_u32(dn, "phone_color_num", &temp);
 	if (0 == ret){
-		if(temp < MAX_PHONE_COLOR_NUM){
-			ret = of_property_read_u32_array(dn, "sleeve_detect_threshhold", sleeve_detect_paremeter, temp * 2);
+		if (temp > 0 && temp <= MAX_PHONE_COLOR_NUM) {
+			u32 pairs[2 * MAX_PHONE_COLOR_NUM];
+			int index;
+
+			ret = of_property_read_u32_array(dn, "sleeve_detect_threshhold",
+							 pairs, temp * 2);
 			if (ret) {
 				hwlog_err("%s: read sleeve_detect_threshhold failed!\n", __func__);
+			} else {
+				for (index = 0; index < temp; index++) {
+					sleeve_detect_paremeter[index].tp_color = pairs[2 * index];
+					sleeve_detect_paremeter[index].sleeve_detect_threshhold = pairs[2 * index + 1];
+				}
 			}
 		}
 	}else{
@@ -4230,7 +4240,7 @@ static void get_test_time(char *date_str, size_t size)
 {
 	struct timeval time;
 	unsigned long local_time;
-	struct tm tm;
+	struct rtc_time tm;
 
 	/*if (size < CLI_TIME_STR_LEN){ //This is dead code, leave it for forture use.
 	//hwlog_err("%s calibrate date size(%d) less than need\n", __func__, size);
@@ -4241,7 +4251,7 @@ static void get_test_time(char *date_str, size_t size)
 	local_time = (u32) (time.tv_sec - (sys_tz.tz_minuteswest * 60));
 	rtc_time_to_tm(local_time, &tm);
 
-	snprintf(date_str, CLI_TIME_STR_LEN, "%04ld-%02d-%02d %02d:%02d:%02d",
+	snprintf(date_str, CLI_TIME_STR_LEN, "%04d-%02d-%02d %02d:%02d:%02d",
 		 tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour,
 		 tm.tm_min, tm.tm_sec);
 }
@@ -5652,7 +5662,7 @@ static ssize_t attr_set_fingersense_enable(struct device *dev,
 
 static ssize_t attr_get_fingersense_enable(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", fingersense_enabled);
 }
@@ -5662,7 +5672,7 @@ static DEVICE_ATTR(set_fingersense_enable, 0660, attr_get_fingersense_enable,
 
 static ssize_t attr_fingersense_data_ready(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", fingersense_data_ready);
 }
@@ -5672,16 +5682,16 @@ static DEVICE_ATTR(fingersense_data_ready, 0440, attr_fingersense_data_ready,
 
 static ssize_t attr_fingersense_latch_data(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
-	size = min(size, sizeof(fingersense_data));
+	size_t size = min_t(size_t, PAGE_SIZE, sizeof(fingersense_data));
 
 	if ((!fingersense_data_ready)
 	    || (!fingersense_enabled)) {
 		hwlog_err
 		    ("%s:fingersense zaxix not ready(%d) or not enable(%d)\n",
 		     __FUNCTION__, fingersense_data_ready, fingersense_enabled);
-		return size;
+		return -EAGAIN;
 	}
 
 	memcpy(buf, (char *)fingersense_data, size);

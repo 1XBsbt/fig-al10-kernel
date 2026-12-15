@@ -873,12 +873,14 @@ void hisi_cmdlist_config_mif_reset(struct hisi_fb_data_type *hisifd,
 
 	//mif ctrl0: chn enable
 	if (mctl_idx == DSS_MCTL5) {
-		tmp_base = hisifd->dss_module.mif_ch_base[DSS_RCHN_V2];
+		tmp_base = DSS_RCHN_V2 < ARRAY_SIZE(hisifd->dss_module.mif_ch_base) ?
+			hisifd->dss_module.mif_ch_base[DSS_RCHN_V2] : NULL;
 		if (tmp_base) {
 			set_reg(tmp_base + MIF_CTRL0, 0x1, 1, 0);
 		}
 
-		tmp_base = hisifd->dss_module.mif_ch_base[DSS_WCHN_W2];
+		tmp_base = DSS_WCHN_W2 < ARRAY_SIZE(hisifd->dss_module.mif_ch_base) ?
+			hisifd->dss_module.mif_ch_base[DSS_WCHN_W2] : NULL;
 		if (tmp_base) {
 			set_reg(tmp_base + MIF_CTRL0, 0x1, 1, 0);
 		}

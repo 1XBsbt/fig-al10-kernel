@@ -220,7 +220,7 @@ load_next:
  输出参数  : 无
  返 回 值  : void
 *****************************************************************************/
-static int __init his_loadps_probe(struct platform_device *pdev)
+static int his_loadps_probe(struct platform_device *pdev)
 {
     s32 ret = 0;
     struct sched_param sch_para;

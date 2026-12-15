@@ -620,5 +620,5 @@ static ssize_t hw_lcd_gram_check_store(struct platform_device* pdev,
                                        const char* buf, size_t count);
 static int hw_lcd_set_display_region(struct platform_device* pdev,
                                      struct dss_rect* dirty);
-static int __init hw_lcd_probe(struct platform_device* pdev);
+static int hw_lcd_probe(struct platform_device* pdev);
 #endif

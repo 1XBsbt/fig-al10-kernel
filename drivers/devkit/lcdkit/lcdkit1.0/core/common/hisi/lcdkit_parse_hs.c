@@ -10,43 +10,32 @@
 extern struct lcd_ldo g_lcd_ldo_info;
 static void get_lcd_ldo_info_for_rt(void)
 {
-	int i = 0;
-	int ret = -1;
-	const char* ldo_name = NULL;
-	struct device_node *of_node = NULL;
-	memset(&g_lcd_ldo_info, 0, sizeof(struct lcd_ldo));
+	struct device_node *node;
+	u32 channels[LCD_LDO_NUM_MAX], thresholds[LCD_LDO_NUM_MAX];
+	const char *name;
+	int i, count;
 
-	of_node = of_find_node_by_path("/huawei,lcd_panel");/*lint !e838 */
-	if(of_node == NULL)
-	{
-		LCDKIT_ERR("Getting lcd ldo node from platform dts is failed!\n");
+	memset(&g_lcd_ldo_info, 0, sizeof(g_lcd_ldo_info));
+	node = of_find_node_by_path("/huawei,lcd_panel");
+	if (!node)
+		return;
+
+	count = of_property_count_elems_of_size(node, "lcd_ldo_channel", sizeof(u32));
+	if (count <= 0 || count > LCD_LDO_NUM_MAX ||
+	    of_property_read_u32_array(node, "lcd_ldo_channel", channels, count) ||
+	    of_property_read_u32_array(node, "lcd_ldo_threshold", thresholds, count))
+		goto out;
+
+	for (i = 0; i < count; i++) {
+		if (of_property_read_string_index(node, "lcd_ldo_name", i, &name))
+			goto out;
+		strlcpy(g_lcd_ldo_info.lcd_ldo_name[i], name, LDO_NAME_LEN_MAX);
+		g_lcd_ldo_info.lcd_ldo_channel[i] = channels[i];
+		g_lcd_ldo_info.lcd_ldo_threshold[i] = thresholds[i];
 	}
-
-	g_lcd_ldo_info.lcd_ldo_num = of_property_count_elems_of_size(of_node, "lcd_ldo_channel", sizeof(u32));
-	if(g_lcd_ldo_info.lcd_ldo_num > 0)
-	{
-		ret = of_property_read_u32_array(of_node, "lcd_ldo_channel",&g_lcd_ldo_info.lcd_ldo_channel,g_lcd_ldo_info.lcd_ldo_num);
-		if (ret < 0)
-		{
-			LCDKIT_ERR("Getting lcd_ldo_channel from platform dts is failed!\n");
-		}
-
-		ret = of_property_read_u32_array(of_node, "lcd_ldo_threshold",&g_lcd_ldo_info.lcd_ldo_threshold,g_lcd_ldo_info.lcd_ldo_num);
-		if (ret < 0)
-		{
-			LCDKIT_ERR("Getting lcd_ldo_threshold from platform dts is failed!\n");
-		}
-
-		for (i = 0; i < g_lcd_ldo_info.lcd_ldo_num; i++)
-		{
-			ret = of_property_read_string_index(of_node, "lcd_ldo_name", i, &ldo_name);
-			if (ret < 0)
-			{
-				LCDKIT_ERR("Getting lcd_ldo_name from platform dts is failed!\n");
-			}
-			strncpy(g_lcd_ldo_info.lcd_ldo_name[i], ldo_name, strlen(ldo_name));
-		}
-	}
+	g_lcd_ldo_info.lcd_ldo_num = count;
+out:
+	of_node_put(node);
 }
 
 void lcdkit_parse_platform_dts(struct device_node* np,  void* pdata)

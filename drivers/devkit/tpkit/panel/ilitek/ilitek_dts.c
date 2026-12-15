@@ -139,7 +139,13 @@ int ilitek_parse_dts(struct device_node *device,
 			chip_data->regulator_ctr.vddio_value = 1800000;
 		}
 	}
-	retval =of_property_read_u32(device, ILITEK_WD_CHECK,&chip_data->need_wd_check_status);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, ILITEK_WD_CHECK, &value);
+		if (!retval)
+			chip_data->need_wd_check_status = value;
+	}
 	if (retval) {
 		TS_LOG_ERR("get device ic_type failed\n");
 	}
@@ -214,7 +220,13 @@ int ilitek_parse_dts(struct device_node *device,
 		}
 	}
 
-	retval = of_property_read_u32(device, "charger_supported", &chip_data->ts_platform_data->feature_info.charger_info.charger_supported);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, "charger_supported", &value);
+		if (!retval)
+			chip_data->ts_platform_data->feature_info.charger_info.charger_supported = value;
+	}
 	if (!retval) {
 		TS_LOG_INFO("get ts_platform_data.feature_info.charger_info.charger_supported = %d\n", 
 			chip_data->ts_platform_data->feature_info.charger_info.charger_supported);

@@ -259,34 +259,34 @@ static int mcu_power_log_process(const pkt_header_t *head)
 	i_power_status.active_app_during_suspend=  ((pkt_power_log_report_req_t*)head)->current_app_mask;
 	mutex_unlock(&mutex_pstatus);
 
-	hwlog_info("last suspend iomcu idle time is %d , active apps high is  0x%x, low is  0x%x\n",i_power_status.idle_time,
+	hwlog_info("last suspend iomcu idle time is %d , active apps high is  0x%llx, low is  0x%llx\n",i_power_status.idle_time,
 		(i_power_status.active_app_during_suspend>>32)&0xffffffff, i_power_status.active_app_during_suspend&0xffffffff);
 	return 0;
 }
 
 static ssize_t show_power_status(struct device *dev,
 				       struct device_attribute *attr,
-				       const char *buf, size_t size)
+				       char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%s\n", get_iomcu_power_status());
 }
 
 static ssize_t show_app_status(struct device *dev,
 				       struct device_attribute *attr,
-				       const char *buf, size_t size)
+				       char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%s\n", get_iomcu_current_opened_app());
 }
 static ssize_t show_idle_time(struct device *dev,
 				       struct device_attribute *attr,
-				       const char *buf, size_t size)
+				       char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", get_iomcu_idle_time());
 }
 
 static ssize_t show_active_app_during_suspend(struct device *dev,
 				       struct device_attribute *attr,
-				       const char *buf, size_t size)
+				       char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%s\n", get_iomcu_active_app_during_suspend());
 }
@@ -324,56 +324,42 @@ static struct power_dbg power_info = {
 	 .attrs_group = &power_info_attrs_grp,
 };
 
-static void iomcu_power_info_init(void)
+static int __init iomcu_power_info_init(void)
 {
-    memset(&i_power_status, 0, sizeof(iomcu_power_status));
+	int ret;
 
-    register_mcu_event_notifier(TAG_LOG, CMD_LOG_POWER_REQ,
-                                mcu_power_log_process);
+	memset(&i_power_status, 0, sizeof(i_power_status));
+	iomcu_power = class_create(THIS_MODULE, "iomcu_power");
+	if (IS_ERR(iomcu_power))
+		return PTR_ERR(iomcu_power);
 
-    iomcu_power = class_create(THIS_MODULE, "iomcu_power");
+	power_info.dev = device_create(iomcu_power, NULL, 0, &power_info,
+				       "%s", power_info.name);
+	if (IS_ERR(power_info.dev)) {
+		ret = PTR_ERR(power_info.dev);
+		goto destroy_class;
+	}
+	ret = sysfs_create_group(&power_info.dev->kobj, power_info.attrs_group);
+	if (ret)
+		goto destroy_device;
+	ret = register_mcu_event_notifier(TAG_LOG, CMD_LOG_POWER_REQ,
+					  mcu_power_log_process);
+	if (!ret)
+		return 0;
 
-    if (IS_ERR(iomcu_power))
-    { return PTR_ERR(iomcu_power); }
-
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0))
-    iomcu_power->dev_groups = &power_info_attrs_grp;
-#else
-    iomcu_power->dev_attrs = power_info_class_attrs;
-#endif
-
-    power_info.dev = device_create(iomcu_power, NULL, 0, &power_info, power_info.name);
-
-    if (power_info.dev == NULL)
-    {
-        hwlog_err(" %s creat dev fail\n", __func__);
-        class_destroy(iomcu_power);
-        return;
-    }
-
-    if (power_info.attrs_group != NULL)
-    {
-        if (sysfs_create_group(&power_info.dev->kobj, power_info.attrs_group))
-        {
-            hwlog_err("create files failed in %s\n", __func__);
-        }
-        else
-        {
-            hwlog_info("%s ok\n", __func__);
-            return;
-        }
-    }
-    else
-    {
-        hwlog_err("power_info.attrs_group is null\n");
-    }
-
-    device_destroy(iomcu_power, 0);
-    class_destroy(iomcu_power);
+	sysfs_remove_group(&power_info.dev->kobj, power_info.attrs_group);
+destroy_device:
+	device_destroy(iomcu_power, 0);
+destroy_class:
+	class_destroy(iomcu_power);
+	return ret;
 }
 
 static void iomcu_power_info_exit(void)
 {
+	unregister_mcu_event_notifier(TAG_LOG, CMD_LOG_POWER_REQ,
+				      mcu_power_log_process);
+	sysfs_remove_group(&power_info.dev->kobj, power_info.attrs_group);
     device_destroy(iomcu_power, 0);
     class_destroy(iomcu_power);
 }

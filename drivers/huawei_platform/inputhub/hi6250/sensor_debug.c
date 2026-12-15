@@ -1452,31 +1452,30 @@ static ssize_t store_fingersense_enable(struct device *dev,
 
 static ssize_t show_fingersense_enable(struct device *dev,
 				       struct device_attribute *attr,
-				       const char *buf, size_t size)
+				       char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", fingersense_enabled);
 }
 
 static ssize_t show_fingersense_data_ready(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", fingersense_data_ready);
 }
 
 static ssize_t show_fingersense_latch_data(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
-	int i = 0;
-	size = min(size, sizeof(fingersense_data));
+	size_t size = min_t(size_t, PAGE_SIZE, sizeof(fingersense_data));
 
 	if ((!fingersense_data_ready)
 	    || (!fingersense_enabled)) {
 		hwlog_err
 		    ("%s:fingersense zaxix not ready(%d) or not enable(%d)\n",
 		     __FUNCTION__, fingersense_data_ready, fingersense_enabled);
-		return size;
+		return -EAGAIN;
 	}
 
 	memcpy(buf, (char *)fingersense_data, size);
@@ -1551,7 +1550,7 @@ static ssize_t store_rpc_motion_req(struct device *dev,
 
 static ssize_t show_rpc_motion_req(struct device *dev,
 					   struct device_attribute *attr,
-					   const char *buf, size_t size)
+					   char *buf)
 {
 	return snprintf(buf, MAX_STR_SIZE, "%d\n", rpc_motion_request);
 }
@@ -1636,7 +1635,7 @@ static struct attribute *sensors_attributes[] = {
 static const struct attribute_group sensors_attr_group = {
 	.attrs = sensors_attributes,
 };
-static const struct attribute_group sensors_attr_groups[] = {
+static const struct attribute_group *sensors_attr_groups[] = {
 	&sensors_attr_group,
 	NULL,
 };
@@ -1811,7 +1810,7 @@ static ssize_t store_sleeve_test_prepare(struct device *dev, struct device_attri
 }
 
 static ssize_t show_sleeve_test_threshhold(struct device *dev, struct device_attribute *attr,
-				const char *buf, size_t size){
+				char *buf){
 	int i = 0;
 
 	for(i = 0; i < MAX_PHONE_COLOR_NUM; i++){
@@ -2103,7 +2102,7 @@ static int sensors_debug_init(void)
 		return PTR_ERR(sensors_class);
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0))
-	sensors_class->dev_groups = &sensors_attr_groups;
+	sensors_class->dev_groups = sensors_attr_groups;
 #else
 	sensors_class->dev_attrs = sensors_class_attrs;
 #endif

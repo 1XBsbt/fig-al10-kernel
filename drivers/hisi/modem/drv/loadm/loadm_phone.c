@@ -195,7 +195,7 @@ static const struct attribute_group his_modem_group = {
     .attrs = his_modem_attributes,
 };
 
-static int __init his_modem_probe(struct platform_device *pdev)
+static int his_modem_probe(struct platform_device *pdev)
 {
     int ret = 0;
     kthread_run(modem_sysboot_start_init,NULL,"modem_sysboot_start");

@@ -152,7 +152,7 @@ static struct completion iom3_rec_done;
 #endif
 
 static void __iomem* iomcu_cfg_base;
-extern unsigned long g_sensorhub_extend_dump_buff;
+extern uint8_t *g_sensorhub_extend_dump_buff;
 extern uint8_t* g_sensorhub_extend_dump_buff_remap;
 extern uint32_t g_dump_extend_size;
 extern uint32_t g_enable_dump;
@@ -629,7 +629,6 @@ int iom3_need_recovery(int modid, exp_source_t f)
         if (g_enable_dump && g_dump_extend_size && !g_sensorhub_extend_dump_buff)
         {
             g_sensorhub_extend_dump_buff = kmalloc(g_dump_extend_size, GFP_KERNEL);
-            hwlog_warn("%s alloc pages logic %x phy addr %x\n", __func__, g_sensorhub_extend_dump_buff, virt_to_phys(g_sensorhub_extend_dump_buff));
 
             if (g_sensorhub_extend_dump_buff)
             {

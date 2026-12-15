@@ -2148,8 +2148,10 @@ static int32_t ep0_complete_request(dwc_otg_pcd_ep_t *ep)
 		|| pcd->ep0state == EP0_IN_STATUS_PHASE) {
 		is_last = 1;
 	} else if (ep->dwc_ep.is_in) {
+		const bool use_desc_dma = core_if->dma_desc_enable != 0;
+
 		deptsiz.d32 = DWC_READ_REG32(&in_ep_regs->dieptsiz);
-		if (core_if->dma_desc_enable != 0)
+		if (use_desc_dma)
 			desc_sts = dev_if->in_desc_addr->status;
 #ifdef DEBUG_EP0
 		DWC_DEBUGPL(DBG_PCDV, "%d len=%d  xfersize=%d pktcnt=%d\n",
@@ -2157,10 +2159,8 @@ static int32_t ep0_complete_request(dwc_otg_pcd_ep_t *ep)
 			    deptsiz.b.xfersize, deptsiz.b.pktcnt);
 #endif
 
-		if (((core_if->dma_desc_enable == 0)
-			 && (deptsiz.b.xfersize == 0))
-			|| ((core_if->dma_desc_enable != 0)
-				&& (desc_sts.b.bytes == 0))) {
+		if (use_desc_dma ? desc_sts.b.bytes == 0 :
+				    deptsiz.b.xfersize == 0) {
 			req->actual = ep->dwc_ep.xfer_count;
 			/* Is a Zero Len Packet needed? */
 			if (req->sent_zlp) {

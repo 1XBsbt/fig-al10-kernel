@@ -1,6 +1,8 @@
 #ifndef __LCDKIT_PANEL_H_
 #define __LCDKIT_PANEL_H_
 
+struct hisi_fb_data_type;
+
 #include "linux/kernel.h"
 #include <linux/console.h>
 #include <linux/uaccess.h>

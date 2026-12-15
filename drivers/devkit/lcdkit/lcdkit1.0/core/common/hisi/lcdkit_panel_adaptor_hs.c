@@ -606,50 +606,6 @@ void lcdkit_mipi_dsi_max_return_packet_size(void* pdata, struct lcdkit_dsi_cmd_d
     set_reg(mipi_dsi0_base + MIPIDSI_GEN_HDR_OFFSET, hdr, 24, 0);
 }
 
-int lcdkit_mipi_dsi_read_compare(struct mipi_dsi_read_compare_data* data,
-                                 void* pdata)
-{
-    uint32_t* read_value = NULL;
-    uint32_t* expected_value = NULL;
-    uint32_t* read_mask = NULL;
-    char** reg_name = NULL;
-    int log_on = 0;
-    struct lcdkit_dsi_cmd_desc* cmds = NULL;
-    int cnt = 0;
-    int cnt_not_match = 0;
-    int ret = 0;
-    int i;
-
-    BUG_ON(data == NULL);
-
-    read_value = data->read_value;
-    expected_value = data->expected_value;
-    read_mask = data->read_mask;
-    reg_name = data->reg_name;
-    log_on = data->log_on;
-
-    cmds = data->cmds;
-    cnt = data->cnt;
-
-    lcdkit_dsi_rx(pdata, read_value, 1, cmds);
-
-    for (i = 0; i < cnt; i++)
-    {
-        if (log_on)
-        {
-            LCDKIT_INFO("Read reg %s: 0x%x, value = 0x%x\n",
-                        reg_name[i], cmds[i].payload[0], read_value[i]);
-        }
-
-        if (expected_value[i] != (read_value[i] & read_mask[i]))
-        {
-            cnt_not_match++;
-        }
-    }
-
-    return cnt_not_match;
-}
-
 bool lcdkit_is_cmd_panel(void)
 {
     if ( lcdkit_info.panel_infos.lcd_disp_type & (PANEL_MIPI_CMD | PANEL_DUAL_MIPI_CMD) )
@@ -725,36 +681,32 @@ void lcdkit_updt_porch(struct platform_device* pdev, int scence)
     }
 }
 
-void lcdkit_lp2hs_mipi_test(void* pdata)
+void lcdkit_lp2hs_mipi_test(void *pdata)
 {
-    u32 lp2hs_mipi_check_read_value[1] = {0};
+	struct lcdkit_dsi_panel_cmds *read_cmds =
+		&lcdkit_info.panel_infos.lp2hs_mipi_check_read_cmds;
+	u32 value = 0;
+	int ret;
 
-    struct lcdkit_dsi_read_compare_data g_lp2hs_mipi_check_data =
-    {
-        .read_value = lp2hs_mipi_check_read_value,
-        .expected_value = lcdkit_info.panel_infos.lp2hs_mipi_check_expected_value,
-        .read_mask = lcdkit_info.panel_infos.lp2hs_mipi_check_read_mask,
-        .reg_name = "power mode",
-        .log_on = 1,
-        .cmds = &lcdkit_info.panel_infos.lp2hs_mipi_check_read_cmds,
-        .cnt = lcdkit_info.panel_infos.lp2hs_mipi_check_read_cmds.cmd_cnt,
-    };
+	if (!lcdkit_info.panel_infos.lp2hs_mipi_check_support)
+		return;
 
-    if (lcdkit_info.panel_infos.lp2hs_mipi_check_support)
-    {
-        lcdkit_dsi_tx(pdata, &lcdkit_info.panel_infos.lp2hs_mipi_check_write_cmds);
+	lcdkit_info.panel_infos.g_lp2hs_mipi_check_result = false;
+	/* The panel supplies one expected value and one mask. */
+	if (!pdata || read_cmds->cmd_cnt != 1 || !read_cmds->cmds) {
+		LCDKIT_ERR("invalid lp2hs read command\n");
+		return;
+	}
 
-        if (!lcdkit_mipi_dsi_read_compare(&g_lp2hs_mipi_check_data, pdata))
-        {
-            LCDKIT_INFO("lp2hs test OK\n");
-            lcdkit_info.panel_infos.g_lp2hs_mipi_check_result = true;
-        }
-        else
-        {
-            LCDKIT_INFO("lp2hs test fail\n");
-            lcdkit_info.panel_infos.g_lp2hs_mipi_check_result = false;
-        }
-    }
+	lcdkit_dsi_tx(pdata, &lcdkit_info.panel_infos.lp2hs_mipi_check_write_cmds);
+	ret = lcdkit_dsi_rx(pdata, &value, 1, read_cmds);
+	if (ret)
+		return;
+
+	lcdkit_info.panel_infos.g_lp2hs_mipi_check_result =
+		(value & lcdkit_info.panel_infos.lp2hs_mipi_check_read_mask) ==
+		lcdkit_info.panel_infos.lp2hs_mipi_check_expected_value;
+	LCDKIT_INFO("lp2hs power mode: 0x%x\n", value);
 }
 
 void lcdkit_effect_switch_ctrl(void* pdata, bool ctrl)

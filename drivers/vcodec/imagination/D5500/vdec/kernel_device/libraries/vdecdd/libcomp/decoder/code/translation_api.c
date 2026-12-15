@@ -2916,7 +2916,7 @@ IMG_RESULT TRANSLATION_CtrlAllocPrepare(
     VDECFW_eCodecType      eCodec;
     VXD_sBuffers           sBuffers;
     VDEC_EXT_CMD         * psVdecExt;
-    VDECFW_eParserMode     eParserMode;
+    VDECFW_eParserMode     eParserMode = VDECFW_SCP_ONLY;
 
     VXDIO_sDdBufInfo     * psBatchMsgBufInfo = psDecPict->psBatchMsgInfo->psDdBufInfo;
     LST_T *                psDecPictSegList = &psDecPict->sDecPictSegList;

@@ -1134,12 +1134,11 @@ static void read_capprox_data_from_dts(struct device_node *dn)
 		sar_pdata.poll_interval = (uint16_t) temp;
 	hwlog_info("sar.poll_interval: %d\n", sar_pdata.poll_interval);
 
-	if (of_property_read_u16(dn, "flag_for_threshold_config", &temp)){
+	if (of_property_read_u16(dn, "flag_for_threshold_config", &sar_pdata.flag_for_threshold_config)){
 		hwlog_err("%s: read flag_for_threshold_config fail\n", __func__);
 		sar_pdata.flag_for_threshold_config = 0;
 		}
 	else{
-		sar_pdata.flag_for_threshold_config = (uint16_t) temp;
 		hwlog_err("%s: read flag_for_threshold_config %d ok\n", __func__,sar_pdata.flag_for_threshold_config);
 	}
 
@@ -1643,7 +1642,7 @@ static void read_switch_data_from_dts(struct device_node *dn)
 
 	switch_irq = gpio_to_irq(switch_fsa9685_data.gpio_intb);
 	if (switch_irq < 0) {
-	    hwlog_err("%s: gpio_to_irq error!!! ret=%d, gpio=%d, irq=%d.\n", __func__, ret, switch_fsa9685_data.gpio_intb, switch_irq);
+	    hwlog_err("%s: gpio_to_irq error!!! gpio=%d, irq=%d.\n", __func__, switch_fsa9685_data.gpio_intb, switch_irq);
 	    return;
 	}
 
@@ -2915,10 +2914,10 @@ int motion_set_cfg_data(void)
 {
 	uint8_t app_config[16] = {MOTION_TYPE_ROTATION, CMD_MOTION_SET_PARA_REQ, };
 	memcpy(&app_config[2], &motion_data, min(sizeof(motion_data), sizeof(app_config) - 2));
-	write_customize_cmd_noresp(TAG_MOTION, CMD_CMN_CONFIG_REQ, app_config, sizeof(app_config));
+	return write_customize_cmd_noresp(TAG_MOTION, CMD_CMN_CONFIG_REQ, app_config, sizeof(app_config));
 }
 
-static void redetect_sensor_work_handler(void)
+static void redetect_sensor_work_handler(struct work_struct *work)
 {
 	wake_lock(&sensor_rd);
 	init_sensors_cfg_data_from_dts(REDETECT_LATER);

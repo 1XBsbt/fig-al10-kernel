@@ -56,7 +56,7 @@ void read_persistent_clock(struct timespec *ts)
 	return;
 }
 
-static int __init hisi_timekeeper_probe(struct platform_device *pdev)
+static int hisi_timekeeper_probe(struct platform_device *pdev)
 {
 	struct rtc_device *rtc = NULL;
 	struct device_node *np = pdev->dev.of_node;

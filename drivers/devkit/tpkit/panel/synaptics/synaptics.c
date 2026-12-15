@@ -163,7 +163,7 @@ static int synaptics_rmi4_status_resume(struct synaptics_rmi4_data *rmi4_data);
 static int synaptics_rmi4_status_save(struct synaptics_rmi4_data *rmi4_data);
 static void synaptics_rmi4_empty_fn_list(struct synaptics_rmi4_data *rmi4_data);
 static void synaptics_rmi4_f1a_kfree(struct synaptics_rmi4_fn *fhandler);
-static int synaptics_get_debug_data(struct ts_rawdata_info *info,
+static int synaptics_get_debug_data(struct ts_diff_data_info *info,
 				    struct ts_cmd_node *out_cmd);
 static int synaptics_get_rawdata(struct ts_rawdata_info *info,
 				 struct ts_cmd_node *out_cmd);
@@ -1273,7 +1273,7 @@ static int synaptics_get_calibration_info(struct ts_calibration_info_param *info
 	return NO_ERR;
 }
 
-static int synaptics_get_debug_data(struct ts_rawdata_info *info,
+static int synaptics_get_debug_data(struct ts_diff_data_info *info,
 				    struct ts_cmd_node *out_cmd)
 {
 	int retval = 0;
@@ -1977,7 +1977,13 @@ static void synap_parse_chip_hybrid_specific_dts(struct ts_kit_device_data *chip
 	}
 	TS_LOG_INFO("%s: delay_for_fw_update = %d\n", __func__, chip_data->delay_for_fw_update);
 
-	retval = of_property_read_u32(device, SUPPORT_SHORT_TEST, &chip_data->support_s3320_short_test);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, SUPPORT_SHORT_TEST, &value);
+		if (!retval)
+			chip_data->support_s3320_short_test = value;
+	}
 	if (retval) {
 		TS_LOG_ERR("%s: support_s3320_short_test has NOT been set\n", __func__);
 		goto short_test_unsupport;
@@ -2077,7 +2083,13 @@ static void synap_parse_chip_tddi_specific_dts(struct ts_kit_device_data *chip_d
 	} else {
 		TS_LOG_INFO("tddi_ee_short_test_parttwo_limit = %d\n", chip_data->tddi_ee_short_test_parttwo_limit);
 	}
-	retval = of_property_read_u32(device, RAWDATA_NEWFOR_MAT,&chip_data->rawdata_newformatflag);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, RAWDATA_NEWFOR_MAT, &value);
+		if (!retval)
+			chip_data->rawdata_newformatflag = value;
+	}
 	if (retval) {
 		chip_data->rawdata_newformatflag = 0; /* 0 old format */
 		TS_LOG_INFO("%s: Use default raw data newformat\n", __func__);
@@ -2512,7 +2524,13 @@ static void synap_parse_touch_switch_reg(struct ts_kit_device_data *chip_data, s
 		TS_LOG_INFO("get device raw_test_type:%02x\n", chip_data->raw_test_type);
 	}
 
-	retval = of_property_read_u32(device, SYNAPTICS_SELF_CAP_TEST, &chip_data->self_cap_test);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, SYNAPTICS_SELF_CAP_TEST, &value);
+		if (!retval)
+			chip_data->self_cap_test = value;
+	}
 	if (retval) {
 		TS_LOG_INFO("device self_cap_test not exit,use default value.\n");
 		chip_data->self_cap_test = 0;
@@ -2636,9 +2654,13 @@ static int synaptics_parse_dts(struct device_node *device,
 		}
 	}
 
-	retval =
-	    of_property_read_u32(device, SYNAPTICS_WD_CHECK,
-				 &chip_data->need_wd_check_status);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, SYNAPTICS_WD_CHECK, &value);
+		if (!retval)
+			chip_data->need_wd_check_status = value;
+	}
 	if (retval) {
 		TS_LOG_ERR("get device ic_type failed\n");
 	}
@@ -2677,17 +2699,25 @@ static int synaptics_parse_dts(struct device_node *device,
 		TS_LOG_ERR("get device y_max failed\n");
 	}
 
-	retval =
-	    of_property_read_u32(device, "flip_x",
-				 &chip_data->flip_x);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, "flip_x", &value);
+		if (!retval)
+			chip_data->flip_x = value;
+	}
 	if (retval) {
 		TS_LOG_INFO("device flip_x use default\n");
 		chip_data->flip_x = true;
 	}
 
-	retval =
-	    of_property_read_u32(device, "flip_y",
-				 &chip_data->flip_y);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, "flip_y", &value);
+		if (!retval)
+			chip_data->flip_y = value;
+	}
 	if (retval) {
 		TS_LOG_INFO("device flip_y use default\n");
 		chip_data->flip_y = true;
@@ -2725,9 +2755,13 @@ static int synaptics_parse_dts(struct device_node *device,
 		TS_LOG_ERR
 		    ("get device SYNAPTICS_VDDIO_REGULATOR_TYPE failed\n");
 	}
-	retval =
-	    of_property_read_string(device, SYNAPTICS_TEST_TYPE,
-				 &chip_data->tp_test_type);
+	{
+		const char *value;
+
+		retval = of_property_read_string(device, SYNAPTICS_TEST_TYPE, &value);
+		if (!retval)
+			strlcpy(chip_data->tp_test_type, value, sizeof(chip_data->tp_test_type));
+	}
 	if (retval) {
 		TS_LOG_INFO
 		    ("get device SYNAPTICS_TEST_TYPE not exit,use default value\n");
@@ -2808,9 +2842,13 @@ static int synaptics_parse_dts(struct device_node *device,
 		TS_LOG_INFO("can not get is_multi_protocal, use default:%d\n", chip_data->is_multi_protocal);
 	}
 
-	retval =
-	    of_property_read_u32(device, "disable_reset_bit",
-				 &chip_data->disable_reset);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, "disable_reset_bit", &value);
+		if (!retval)
+			chip_data->disable_reset = value;
+	}
 	if (!retval) {
 		TS_LOG_INFO("find disable_reset_bit, diasble_reset = %d\n",
 			    chip_data->disable_reset);
@@ -2891,7 +2929,13 @@ static int synaptics_parse_dts(struct device_node *device,
 		TS_LOG_INFO("get device use_new_oem_structure :%d\n", value);
 	}
 
-	retval = of_property_read_u32(device, SYNAPTICS_CHECK_BULCKED, &chip_data->check_bulcked);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(device, SYNAPTICS_CHECK_BULCKED, &value);
+		if (!retval)
+			chip_data->check_bulcked = value;
+	}
 	if (retval) {
 		TS_LOG_INFO("device check bulcked not exist,use default value.\n");
 		chip_data->check_bulcked = false;
@@ -3300,8 +3344,13 @@ static int synaptics_chip_detect(struct ts_kit_platform_data *data)
 
 	/*power up the chip */
 	synaptics_power_on();
-       retval = of_property_read_u32(rmi4_data->synaptics_chip_data->cnode , SYNAPTCS_SLAVE_ADDR,
-                                  &rmi4_data->synaptics_chip_data->ts_platform_data->client->addr);
+	{
+		u32 value;
+
+		retval = of_property_read_u32(rmi4_data->synaptics_chip_data->cnode, SYNAPTCS_SLAVE_ADDR, &value);
+		if (!retval)
+			rmi4_data->synaptics_chip_data->ts_platform_data->client->addr = value;
+	}
        if (retval)
        {
            rmi4_data->synaptics_chip_data->ts_platform_data->client->addr = SYNAPTIC_DEFAULT_I2C_ADDR;

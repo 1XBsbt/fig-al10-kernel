@@ -1154,7 +1154,13 @@ static int elan_ktf_parse_dts(struct device_node *device, struct ts_kit_device_d
 	mutex_init(&chip_data->device_call_lock);
 	elan_ts->elan_chip_data->is_direct_proc_cmd=false;
 
-	ret = of_property_read_u32(device, "provide_panel_id_suppot", &chip_data->provide_panel_id_support);
+	{
+		u32 value;
+
+		ret = of_property_read_u32(device, "provide_panel_id_suppot", &value);
+		if (!ret)
+			chip_data->provide_panel_id_support = value;
+	}
 	if (ret) {
 		TS_LOG_ERR("[elan]:Not define provide_panel_id_suppot in Dts\n");
 	} else {

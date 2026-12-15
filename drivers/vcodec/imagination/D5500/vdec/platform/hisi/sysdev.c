@@ -78,7 +78,7 @@ unsigned long * viraddr_bw = NULL;
 int dec_outstanding_qos = 0;
 int dec_outstanding_bw = 0;
 int gIsFpga = 0;
-unsigned long  dec_clk_rate = 0;
+static u32 dec_clk_rate;
 //Device information
 static IMG_CHAR *   gpszDevName = IMG_NULL;
 static SYSDEVU_sInfo *  psSysDev = IMG_NULL;
@@ -228,6 +228,7 @@ static int driver_probe(struct platform_device *pdev)
     gvdec_clk = devm_clk_get(dev, "clk_vdec");
 	if (IS_ERR(gvdec_clk)) {
 		printk("[VXD]Couldn't get clk [%s]! \n", __func__);
+		return PTR_ERR(gvdec_clk);
 	}
     ret = clk_set_rate(gvdec_clk, dec_clk_rate);
     if (ret) {
@@ -236,7 +237,7 @@ static int driver_probe(struct platform_device *pdev)
 	gvdec_regulator = devm_regulator_get(dev, "ldo_vdec");
 	if (IS_ERR(gvdec_regulator)) {
 		printk("[VXD]Couldn't get regulator [%s]! \n", __func__);
-		return;
+		return PTR_ERR(gvdec_regulator);
 	}
 
 #endif

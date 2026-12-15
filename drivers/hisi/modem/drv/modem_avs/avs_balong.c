@@ -395,7 +395,7 @@ static const struct of_device_id hisi_avs_match[] = {
 	{},
 };
 
-static int __init his_modem_probe(struct platform_device *pdev)
+static int his_modem_probe(struct platform_device *pdev)
 {
     u32 ret_value = 0;
     u32 *avs_tmp = NULL;

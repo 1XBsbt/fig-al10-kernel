@@ -2500,9 +2500,13 @@ static int get_ts_board_info(void)
 		TS_LOG_INFO("get i2c hwlock success.\n");
     }
 
-	rc = of_property_read_u32(g_ts_kit_platform_data.node,
-		"aft_enable",
-		&g_ts_kit_platform_data.aft_param.aft_enable_flag);
+	{
+		u32 value;
+
+		rc = of_property_read_u32(g_ts_kit_platform_data.node, "aft_enable", &value);
+		if (!rc)
+			g_ts_kit_platform_data.aft_param.aft_enable_flag = value;
+	}
     if (g_ts_kit_platform_data.aft_param.aft_enable_flag)
     {
 	  of_property_read_u32(g_ts_kit_platform_data.node, "drv_stop_width", &g_ts_kit_platform_data.aft_param.drv_stop_width);

@@ -2064,30 +2064,35 @@ static int hisi_bci_battery_probe(struct platform_device *pdev)
 #else
 	di->bat = power_supply_register(&pdev->dev, &hisi_bci_battery_desc, &hisi_bci_battery_cfg);/*lint !e456*/
 	if (IS_ERR(di->bat)) {
+		ret = PTR_ERR(di->bat);
 		bci_debug("failed to register main battery\n");
 		goto batt_failed;
 	}
 
 	di->usb = power_supply_register(&pdev->dev, &hisi_bci_usb_desc, NULL);
 	if (IS_ERR(di->usb)) {
+		ret = PTR_ERR(di->usb);
 		bci_debug("failed to register usb power supply\n");
 		goto usb_failed;
 	}
 
 	di->ac = power_supply_register(&pdev->dev, &hisi_bci_mains_desc, NULL);
 	if (IS_ERR(di->ac)) {
+		ret = PTR_ERR(di->ac);
 		bci_debug("failed to register ac power supply\n");
 		goto ac_failed;
 	}
 
 	di->wireless = power_supply_register(&pdev->dev, &hisi_bci_wireless_desc, NULL);
 	if (IS_ERR(di->wireless)) {
+		ret = PTR_ERR(di->wireless);
 		bci_debug("failed to register wireless power supply\n");
 		goto wireless_failed;
 	}
 
 	di->bk_bat = power_supply_register(&pdev->dev, &hisi_bci_bk_battery_desc, NULL);
 	if (IS_ERR(di->bk_bat)) {
+		ret = PTR_ERR(di->bk_bat);
 		bci_debug("failed to register backup battery\n");
 		goto bk_batt_failed;
 	}
@@ -2095,6 +2100,7 @@ static int hisi_bci_battery_probe(struct platform_device *pdev)
 	if(google_battery_node){
 		di->bat_google= power_supply_register(&pdev->dev, &hisi_bci_bat_google_desc, &hisi_bci_battery_cfg);
 		if (IS_ERR(di->bat_google)) {
+			ret = PTR_ERR(di->bat_google);
 			bci_debug("failed to register google battery\n");
 			goto bat_google_failed;
 		}
@@ -2141,15 +2147,11 @@ usb_failed:
 	power_supply_unregister(&di->bat);
 #else
 bat_google_failed:
-    cancel_delayed_work(&di->hisi_bci_monitor_work);
-    power_supply_unregister(di->bk_bat);
+	power_supply_unregister(di->bk_bat);
 bk_batt_failed:
-    if(!google_battery_node){
-		cancel_delayed_work(&di->hisi_bci_monitor_work);
-    }
-    power_supply_unregister(di->ac);
+	power_supply_unregister(di->wireless);
 wireless_failed:
-    power_supply_unregister(&di->wireless);
+	power_supply_unregister(di->ac);
 ac_failed:
     power_supply_unregister(di->usb);
 usb_failed:

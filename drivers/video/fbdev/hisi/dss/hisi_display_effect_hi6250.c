@@ -314,7 +314,7 @@ int hisifb_ce_service_get_hist(struct fb_info *info, void __user *argp)
 	ce_service_wait_event(service->wq_hist, service->ce_info || !g_is_ce_service_init);
 	lock_fb_info(info);
 	if (service->ce_info) {
-		param.service = (void*)service_index;
+		param.service = (void *)(unsigned long)service_index;
 		param.width = service->ce_info->width;
 		param.height = service->ce_info->height;
 		param.hist_mode = service->ce_info->hist_mode;
@@ -361,7 +361,7 @@ int hisifb_ce_service_set_lut(struct fb_info *info, const void __user *argp)
 		HISI_FB_ERR("copy_from_user(param) failed! ret=%d.\n", ret);
 		return -2;
 	}
-	service_index = (int)param.service;
+	service_index = (int)(unsigned long)param.service;
 
 	if ((param.width < 16) || (param.width > 4096) || (param.height < 16) || (param.height > 4096) || service_index < 0 || service_index >= CE_SERVICE_LIMIT) {
 		HISI_FB_ERR("width:%d height:%d the size or index:%d is not supported, please check it!!\n", param.width, param.height, service_index);

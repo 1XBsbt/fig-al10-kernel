@@ -244,7 +244,7 @@ static ssize_t tasks_read_and_save(struct cgroup_info_node *n, struct file *file
 				return -ENOMEM;
 			}
 
-			ret = sscanf(task_pid, "%d\0", &(ttmp->pid));
+			ret = sscanf(task_pid, "%d", &(ttmp->pid));
 			if (ret < 0) {
 				kfree(ttmp);
 				kfree(buffer);
@@ -293,7 +293,7 @@ static ssize_t cgroup_info_read_and_save(struct cgroup_info_node *n, const char 
 		ret = -ENOMEM;
 		goto out;
 	}
-	file = file_open(fullname, O_RDONLY, NULL);
+	file = file_open(fullname, O_RDONLY, 0);
 	if (!file) {
 		ret = -ENOENT;
 		goto out;
@@ -374,7 +374,7 @@ static int cgroup_info_get(void)
 	INIT_LIST_HEAD(&cgroup_info_list);
 	if (cgroup_subsys_enabled(freezer_cgrp_subsys)) {
 		char *path_buf = NULL;
-		char *file = NULL;
+		struct file *file = NULL;
 		struct list_head cgroup_info_queue;
 		size_t cgroup_info_queue_size = 0;
 		unsigned is_dir = 0;
@@ -387,7 +387,7 @@ static int cgroup_info_get(void)
 		}
 		strcpy(path_buf, FREEZER_PATH);
 		INIT_LIST_HEAD(&cgroup_info_queue);
-		file = file_open(path_buf, O_RDONLY, NULL);
+		file = file_open(path_buf, O_RDONLY, 0);
 		if (!file) {
 			ret = -ENOENT;
 			goto out;
@@ -397,7 +397,7 @@ static int cgroup_info_get(void)
 				node = list_first_entry(&cgroup_info_queue, struct cgroup_info_node, queue_list);
 				strcpy(path_buf, node->path);
 				file_close(file);
-				file = file_open(path_buf, O_RDONLY, NULL);
+				file = file_open(path_buf, O_RDONLY, 0);
 				if (!file) {
 					ret = -ENOENT;
 					goto out;
@@ -489,7 +489,7 @@ int freezer_info_show_messages(void)
 {
 	char *buf = NULL;
 
-	return freezer_info_print_messages(TO_MODULE, buf);
+	return freezer_info_print_messages(TO_MODULE, &buf);
 }
 
 static ssize_t freezer_info_show(struct kobject *kobj,

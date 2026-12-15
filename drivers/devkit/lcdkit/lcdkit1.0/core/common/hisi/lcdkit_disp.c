@@ -3186,7 +3186,7 @@ void hisifb_get_calicolordata_from_share_mem(struct lcdbrightnesscoloroeminfo *p
 *function:panel driver probe
 *@pdev:platform device
 */
-static int __init lcdkit_probe(struct platform_device* pdev)
+static int lcdkit_probe(struct platform_device* pdev)
 {
     struct hisi_panel_info* pinfo = NULL;
     struct device_node* np = NULL;

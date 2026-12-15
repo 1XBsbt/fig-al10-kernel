@@ -144,7 +144,7 @@ static int act_release(struct inode *node, struct file *filp)
     
     list_for_each_entry_safe(data, temp_data, &(act_cdevp->msg_list), msg_list) 
     {
-        list_del(data);
+        list_del(&data->msg_list);
         kfree(data);
     }
     
@@ -157,13 +157,13 @@ static int act_release(struct inode *node, struct file *filp)
     return ret;
 }
 
-static size_t act_read(struct file *filp, char __user *buf, size_t size, loff_t *ppos)
+static ssize_t act_read(struct file *filp, char __user *buf, size_t size, loff_t *ppos)
 {
     int ret = 0;
     unsigned long flags    = NULL;
     struct act_cdev_data *data = NULL;
 
-    printk(KERN_INFO "Enter act_read size_t(%d).\n", size);
+    printk(KERN_INFO "Enter act_read size_t(%zu).\n", size);
 
     while(!hasData)
     {
@@ -196,7 +196,7 @@ static size_t act_read(struct file *filp, char __user *buf, size_t size, loff_t 
         else
         {
            ret = data->len; 
-           list_del(data);
+           list_del(&data->msg_list);
            kfree(data);
            printk(KERN_INFO "act_read has read %d bytes.\n", ret);
         }
@@ -215,7 +215,7 @@ static size_t act_read(struct file *filp, char __user *buf, size_t size, loff_t 
     return ret;
 }
 
-static size_t act_write(struct file *filp, const char __user *buf, size_t size, loff_t *ppos)
+static ssize_t act_write(struct file *filp, const char __user *buf, size_t size, loff_t *ppos)
 {
     size_t len = size;
     u8 data[BUFFERSIZE];
@@ -244,7 +244,7 @@ static size_t act_write(struct file *filp, const char __user *buf, size_t size, 
 	len = mdrv_icc_write(MDRV_ICC_VT_VOIP, data, (u32)size);
     //osl_sem_up(&g_ActSemId);
 
-    printk(KERN_INFO "act_write: send data (%d) bytes\n", len);
+    printk(KERN_INFO "act_write: send data (%zu) bytes\n", len);
     return len;
 }
 
