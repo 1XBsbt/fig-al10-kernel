@@ -189,17 +189,35 @@ static int gc_thread_func(void *data)
 		}
 #endif
 
-		if (!sb_start_write_trylock(sbi->sb)) {
-			if (is_gc_test_set(sbi, GC_TEST_ENABLE_GC_STAT))
-				stat_other_skip_bggc_count(sbi);
-			continue;
-		}
-
 		/*lint -save -e454 -e456 -e666*/
 		ret = __gc_thread_wait_timeout(sbi, gc_th,
 					msecs_to_jiffies(wait_ms));
 		if (gc_th->gc_wake)
 			gc_th->gc_wake = 0;
+
+		if (kthread_should_stop())
+			break;
+		if (try_to_freeze()) {
+			if (is_gc_test_set(sbi, GC_TEST_ENABLE_GC_STAT))
+				stat_other_skip_bggc_count(sbi);
+			continue;
+		}
+		if (ret < 0) {
+			pr_err("f2fs-gc: some signals have been received...\n");
+			continue;
+		}
+
+		/* Never hold an SB_FREEZE_WRITE reference over the idle wait. */
+		if (!sb_start_write_trylock(sbi->sb)) {
+			if (is_gc_test_set(sbi, GC_TEST_ENABLE_GC_STAT))
+				stat_other_skip_bggc_count(sbi);
+			/* A foreground writer waiting for us may block the freeze. */
+			wake_up_all(&gc_th->fg_gc_wait);
+			/* A pending SSR request keeps the wait predicate true. */
+			if (atomic_read(&sbi->need_ssr_gc))
+				schedule_timeout_interruptible(msecs_to_jiffies(100));
+			continue;
+		}
 
 		if (!ret) {
 			if (sbi->sb->s_writers.frozen >= SB_FREEZE_WRITE) {
@@ -214,16 +232,6 @@ static int gc_thread_func(void *data)
 					stat_other_skip_bggc_count(sbi);
 				goto next;
 			}
-		} else if (try_to_freeze()) {
-			if (is_gc_test_set(sbi, GC_TEST_ENABLE_GC_STAT))
-				stat_other_skip_bggc_count(sbi);
-			goto next;
-		} else if (kthread_should_stop()) {
-			sb_end_write(sbi->sb);
-			break;
-		} else if (ret < 0) {
-			pr_err("f2fs-gc: some signals have been received...\n");
-			goto next;
 		} else {
 			int ssr_gc_count;
 			ssr_gc_count = atomic_read(&sbi->need_ssr_gc);
