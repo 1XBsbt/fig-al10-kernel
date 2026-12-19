@@ -1447,6 +1447,16 @@ static int hisi_get_battery_current(void)
     return bat_current;
 }
 
+/* Android Health consumes uA and uAh. Keep the BCI caches in mA/mAh. */
+static int bci_to_micro(int milli, union power_supply_propval *val)
+{
+	if (milli > INT_MAX / 1000 || milli < INT_MIN / 1000)
+		return -ERANGE;
+
+	val->intval = milli * 1000;
+	return 0;
+}
+
 static int hisi_bci_battery_get_property(struct power_supply *psy,
 					 enum power_supply_property psp,
 					 union power_supply_propval *val)
@@ -1474,8 +1484,7 @@ static int hisi_bci_battery_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
 		di->bat_current = hisi_get_battery_current();
-		val->intval = di->bat_current;
-		break;
+		return bci_to_micro(di->bat_current, val);
 	case POWER_SUPPLY_PROP_TEMP:
 #ifdef CONFIG_HLTHERM_RUNTEST
 		val->intval = 250;
@@ -1500,16 +1509,18 @@ static int hisi_bci_battery_get_property(struct power_supply *psy,
 		val->intval = di->bat_technolog;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_RM:
-	case POWER_SUPPLY_PROP_CHARGE_NOW:
 		val->intval = di->bat_rm;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_FCC:
-	case POWER_SUPPLY_PROP_CHARGE_FULL:
 		val->intval = di->bat_fcc;
 		break;
+	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
+	case POWER_SUPPLY_PROP_CHARGE_NOW:
+		return bci_to_micro(di->bat_rm, val);
+	case POWER_SUPPLY_PROP_CHARGE_FULL:
+		return bci_to_micro(di->bat_fcc, val);
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		val->intval = di->bat_design_fcc;
-		break;
+		return bci_to_micro(di->bat_design_fcc, val);
 	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
 		val->intval = di->bat_max_volt;
 		break;
@@ -1544,10 +1555,6 @@ static int hisi_bci_battery_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_BAT_OVP:
 		val->intval = 0;
-		break;
-	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		val->intval = hisi_battery_cc();
-		val->intval = abs(val->intval) + 1;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_DEC:
 		val->intval = (di->capacity * di->capacity_dec_base_decimal);
@@ -1691,7 +1698,16 @@ static DEVICE_ATTR(poll_charge_start_event, (S_IWUSR | S_IRUGO),
 static DEVICE_ATTR(capacity_dec_start_event, (S_IWUSR | S_IRUGO),
 		   hisi_bci_get_capacity_dec_start_event, hisi_bci_set_capacity_dec_start_event);
 
+/* Signed gauge accumulator, reset by OCV recalibration. Not remaining charge. */
+static ssize_t raw_cc_uah_show(struct device *dev,
+			       struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", hisi_battery_cc_uah());
+}
+static DEVICE_ATTR_RO(raw_cc_uah);
+
 static struct attribute *hisi_bci_attributes[] = {
+	&dev_attr_raw_cc_uah.attr,
 	&dev_attr_batt_removable.attr,
 	&dev_attr_poll_charge_start_event.attr,
 	&dev_attr_capacity_dec_start_event.attr,
