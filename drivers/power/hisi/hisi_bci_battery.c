@@ -122,6 +122,7 @@ struct hisi_bci_device_info {
 	int watchdog_timer_status;
 	unsigned long event;
 	unsigned int capacity;
+	int display_soc;
 	unsigned int capacity_filter_count;
 	unsigned int prev_capacity;
 	unsigned int charge_full_count;
@@ -1273,9 +1274,57 @@ unsigned int get_bci_soc(void)
 	return g_hisi_bci_dev?g_hisi_bci_dev->capacity:CAPACITY_FULL;
 }
 
+/*
+ * FIG scales usable FCC by 98% even after applying a learned full limit.
+ * Taper out that extra margin in the high band only. Never feed this
+ * estimate back to the gauge, charge control, or the BCI moving average.
+ */
+#define FIG_TERM_PERCENT 98
+
+static int bci_high_soc(int stock, int rm, int fcc, int limit)
+{
+	int pct, gap;
+	const int band = CAPACITY_FULL - CHG_CANT_FULL_THRESHOLD;
+
+	if (stock <= CHG_CANT_FULL_THRESHOLD || stock > CAPACITY_FULL ||
+	    fcc <= 0 || fcc > INT_MAX / (CAPACITY_FULL + 1) ||
+	    limit <= 0 || limit >= fcc || rm <= 0 || rm >= limit ||
+	    limit * CAPACITY_FULL < fcc * FIG_TERM_PERCENT)
+		return stock;
+
+	pct = DIV_ROUND_CLOSEST(rm * CAPACITY_FULL, limit);
+	gap = clamp(stock - pct, 0, CAPACITY_FULL - FIG_TERM_PERCENT);
+	return stock - DIV_ROUND_CLOSEST(gap * (stock - CHG_CANT_FULL_THRESHOLD),
+					 band);
+}
+
+static bool bci_update_display(struct hisi_bci_device_info *di)
+{
+	int prev = READ_ONCE(di->display_soc);
+	int soc = di->capacity;
+
+	if (soc > CHG_CANT_FULL_THRESHOLD && di->bat_exist && !is_fake_battery &&
+	    !di->usb_online && !di->ac_online &&
+	    di->charge_status == POWER_SUPPLY_STATUS_DISCHARGING &&
+	    hisi_coulometer_type() == COUL_HISI) {
+		soc = bci_high_soc(soc, di->bat_rm, di->bat_fcc,
+				   hisi_battery_get_limit_fcc());
+		/* Recalibration on resume must not increase discharging SOC. */
+		if (prev >= CHG_CANT_FULL_THRESHOLD && prev <= CAPACITY_FULL)
+			soc = min(soc, prev);
+	}
+	if (soc == prev)
+		return false;
+
+	WRITE_ONCE(di->display_soc, soc);
+	return true;
+}
+
 static void hisi_bci_battery_work(struct work_struct *work)
 {
 	struct hisi_bci_device_info *di = container_of(work, struct hisi_bci_device_info, hisi_bci_monitor_work.work);
+
+	bool changed;
 
 	hisi_get_battery_info(di);
 #if defined (CONFIG_HUAWEI_DSM)
@@ -1283,7 +1332,8 @@ static void hisi_bci_battery_work(struct work_struct *work)
 #endif
 	queue_delayed_work(system_power_efficient_wq, &di->hisi_bci_monitor_work, msecs_to_jiffies(di->monitoring_interval));
 
-	if (capacity_changed(di)) {
+	changed = capacity_changed(di);
+	if (bci_update_display(di) || changed) {
 		#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 13, 0))
 		power_supply_changed(&di->bat);
 		#else
@@ -1461,6 +1511,7 @@ static int hisi_bci_battery_get_property(struct power_supply *psy,
 					 enum power_supply_property psp,
 					 union power_supply_propval *val)
 {
+	int display;
     struct hisi_bci_device_info *di = g_hisi_bci_dev;
 #ifdef CONFIG_DIRECT_CHARGER
     static int scp_status = 0;
@@ -1500,10 +1551,16 @@ static int hisi_bci_battery_get_property(struct power_supply *psy,
 		val->intval = di->bat_health;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY:
-		val->intval = di->capacity;
+		val->intval = READ_ONCE(di->display_soc);
+		if (val->intval < 0)
+			val->intval = di->capacity;
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY_LEVEL:
 		val->intval = di->bat_capacity_level;
+		display = READ_ONCE(di->display_soc);
+		if (val->intval == POWER_SUPPLY_CAPACITY_LEVEL_FULL &&
+		    display >= CHG_CANT_FULL_THRESHOLD && display < CAPACITY_FULL)
+			val->intval = POWER_SUPPLY_CAPACITY_LEVEL_HIGH;
 		break;
 	case POWER_SUPPLY_PROP_TECHNOLOGY:
 		val->intval = di->bat_technolog;
@@ -2017,6 +2074,7 @@ static int hisi_bci_battery_probe(struct platform_device *pdev)
 	di->power_supply_status = POWER_SUPPLY_HEALTH_GOOD;
 	di->charge_status = POWER_SUPPLY_STATUS_DISCHARGING;
 
+	di->display_soc = -1;
 	di->capacity = -1;/*lint !e570*/
 	di->capacity_filter_count = 0;
 	di->charge_full_count = 0;
