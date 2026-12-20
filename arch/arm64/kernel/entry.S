@@ -1134,6 +1134,10 @@ __ni_sys_trace:
 	bl	do_ni_syscall
 	b	__sys_trace_return
 
+	// Keep instruction alignment, then zero the unused tail of the
+	// 2 KiB-aligned section explicitly for reproducible Linaro 4.9 builds.
+	.balign 64
+	.balign 2048, 0
 	.popsection				// .entry.text
 
 #ifdef CONFIG_UNMAP_KERNEL_AT_EL0
