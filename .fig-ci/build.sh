@@ -40,6 +40,12 @@ build_kernel() {
 }
 build_kernel olddefconfig
 cmp "$ci/config" "$o/.config"
+if [[ $version == v1b-rc1 ]]; then
+ # Old GAS sometimes leaves nonzero bytes after the final two alignment
+ # NOPs. Preserve DWARF and reject any change outside RC1's unused tail.
+ build_kernel arch/arm64/kernel/entry.o
+ python3 "$ci/entry-padding.py" "$o/arch/arm64/kernel/entry.o"
+fi
 build_kernel Image.gz
 cmp "$ci/config" "$o/.config"
 grep -Fx "4.9.148-FIG-$version" "$o/include/config/kernel.release"
