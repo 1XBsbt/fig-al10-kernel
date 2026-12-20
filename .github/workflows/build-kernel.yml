@@ -1,49 +1,43 @@
-name: Build Kernel
-
+name: Build FIG-AL10 Kernel
 on:
-  watch:
-    types: [started]
   workflow_dispatch:
- 
+    inputs:
+      version:
+        description: '内核版本。v1b-rc1 会强制比对原始镜像 SHA-256，修改源码后请换版本号'
+        required: true
+        default: v1b-rc1
+        type: string
+permissions:
+  contents: read
 jobs:
   build:
-    permissions: write-all
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    container: ubuntu:22.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      VERSION: ${{ inputs.version }}
     steps:
-    - name: Checkout kernel source
-      uses: actions/checkout@v2
-
-    - name: Checkout zipper
-      uses: actions/checkout@v2
-      with:
-        repository: lemniskett/AnyKernel3
-        path: zipper
-
-    - name: Android kernel build
-      uses: Abdelhay-Ali/android_kernel_huawei_hi6250_KernelSU@main 
-      id: build
-      env:
-        NAME: Dark-Ages-Último
-      with:
-        arch: arm64
-        compiler: gcc/9
-        defconfig: p20_defconfig
-        image: Image.gz-dtb
-        
-    - name: Get current date
-      id: date
-      run: echo "::set-output name=date::$(date +'%Y-%m-%d-%I%M')"
-
-    - name: Tag snapshot
-      uses: tvdias/github-tagger@v0.0.1
-      with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ steps.date.outputs.date }}
-
-    - name: Release build
-      uses: ncipollo/release-action@v1
-      with:
-        artifacts: ${{ steps.build.outputs.outfile }}
-        token: ${{ secrets.GITHUB_TOKEN }}
-        allowUpdates: true
-        tag: ${{ steps.date.outputs.date }}
+      - name: Install build dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates git build-essential bc bison flex libssl-dev libelf-dev libncurses-dev libgmp-dev libmpc-dev libmpfr-dev zlib1g-dev libisl23 libtinfo5 python3 perl xz-utils file rsync cpio kmod lz4 unzip
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify
+        shell: bash
+        run: |
+          src=/home/builder/fig-ksun/src/fig-v1b
+          mkdir -p "$src"
+          cp -a "$GITHUB_WORKSPACE/." "$src/"
+          git config --global --add safe.directory "$src"
+          bash "$src/.fig-ci/build.sh" "$VERSION"
+      - name: Save build files and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FIG-AL10-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /home/builder/fig-ksun/output/
+          retention-days: 7
+          if-no-files-found: warn
