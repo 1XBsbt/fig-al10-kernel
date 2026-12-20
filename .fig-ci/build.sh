@@ -27,8 +27,16 @@ export KBUILD_BUILD_HOST=fig-ksun KBUILD_BUILD_USER=builder
 if [[ $version != v1b-rc1 ]]; then KBUILD_BUILD_TIMESTAMP="$(git -C "$src" log -1 --format=%cd --date=format:'%a %b %e %T UTC %Y')"; fi
 jobs=$(nproc)
 if ((jobs > 6)); then jobs=6; fi
+replay=()
+if [[ $version == v1b-rc1 ]]; then
+ # Replay only the five driver build clocks embedded by the original GCC.
+ replay+=("CONFIG_MODULE_SIG_KEY=\"$ci/rc1-public.crt\"")
+ for spec in nv_base:17 nv_comm:17 nv_partition_img:19 nv_proc:21 version_balong:25; do
+   replay+=("CFLAGS_${spec%:*}.o=-Wno-builtin-macro-redefined '-D__DATE__=\"Dec 19 2026\"' '-D__TIME__=\"04:42:${spec#*:}\"'")
+ done
+fi
 build_kernel() {
- make -C "$src" O="$o" ARCH=arm64 CROSS_COMPILE="$root/tools/linaro/bin/aarch64-linux-gnu-" HOSTCC="gcc -fcommon" LOCALVERSION="-FIG-$version" GIT_BIN=true KSU_VERSION=30701 KSU_TAG_NAME=v4.1.0 KSU_COMMIT_SHA=963810b7 KSU_BRANCH_NAME=main -j"$jobs" "$@"
+ make -C "$src" O="$o" ARCH=arm64 CROSS_COMPILE="$root/tools/linaro/bin/aarch64-linux-gnu-" HOSTCC="gcc -fcommon" LOCALVERSION="-FIG-$version" GIT_BIN=true KSU_VERSION=30701 KSU_TAG_NAME=v4.1.0 KSU_COMMIT_SHA=963810b7 KSU_BRANCH_NAME=main -j"$jobs" "${replay[@]}" "$@"
 }
 build_kernel olddefconfig
 cmp "$ci/config" "$o/.config"
