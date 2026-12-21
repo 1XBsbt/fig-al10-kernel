@@ -1,0 +1,77 @@
+name: Check BakaSU upstream
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: bakasu-upstream-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare the pinned source with the latest official release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, json, os, re, subprocess
+          from urllib.parse import quote
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          upstream = "Baka-SU/BakaSU"
+
+          def api(path, *args):
+              return json.loads(subprocess.check_output(["gh", "api", path, *args]))
+
+          source = api(f"repos/{repo}/contents/.fig-ci/build.sh?ref=" + os.environ["GITHUB_SHA"])
+          script = base64.b64decode(source["content"]).decode()
+          pin, = re.findall(r'rev-parse HEAD\)" = ([a-f0-9]{40})', script)
+          release = api(f"repos/{upstream}/releases/latest")
+          tag = release["tag_name"]
+          if not re.fullmatch(r"[a-zA-Z0-9._+-]{1,100}", tag):
+              raise ValueError("Unexpected release tag")
+          target = api(f"repos/{upstream}/commits/{quote(tag, safe='')}")["sha"]
+          diff = api(f"repos/{upstream}/compare/{pin}...{target}")
+          status, count = diff["status"], diff["ahead_by"]
+          url = f"https://github.com/{upstream}"
+          compare = f"{url}/compare/{pin}...{target}"
+          summary = (f"当前内核固定使用 [`{pin[:8]}`]({url}/commit/{pin})。"
+                     f"上游正式版 [{tag}]({release['html_url']}) 对应 `{target[:8]}`。"
+                     f" [查看源码差异]({compare})，上游独有 {count} 个提交，历史关系为 `{status}`。")
+          def finish(message):
+              print(message)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  print(summary, message, sep="\n\n", file=out)
+          if status in ("identical", "behind"):
+              finish("当前源码已包含该正式版。")
+              raise SystemExit
+
+          marker = f"<!-- bakasu-release:{release['id']} -->"
+          issues = f"repos/{repo}/issues"
+          for page in api(issues+"?state=all&per_page=100", "--paginate", "--slurp"):
+              for issue in page:
+                  if (issue["user"]["login"] == "github-actions[bot]"
+                          and marker in (issue["body"] or "")):
+                      finish("本版已记录在 " + issue["html_url"])
+                      raise SystemExit
+
+          body = f"""{marker}
+          {summary}
+
+          ### FIG-AL10 验收清单
+
+          - [ ] 检查 Linux 4.9、ARM64 和 Manual Hook 的兼容性，核对管理器协议。
+          - [ ] 在独立分支更新源码归档、哈希和版本参数，保留现有回退镜像。
+          - [ ] 编译实验内核，核对 24 MiB 镜像、配置和启动日志。
+          - [ ] 经确认后实测启动、Scene 授权、模块与 F2FS 重启，再决定是否合并。
+
+          本次检查仅记录更新。"""
+          issue = api(issues, "-f", f"title=评估 BakaSU {tag} 对 FIG-AL10 的兼容性", "-f", "body="+body)
+          finish("已创建 " + issue["html_url"])
