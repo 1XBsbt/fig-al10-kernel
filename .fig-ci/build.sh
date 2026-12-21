@@ -27,7 +27,7 @@ git -C "$src" rev-parse HEAD > "$a/build-info.txt"
 git -C src/baka rev-parse HEAD >> "$a/build-info.txt"
 cp "$ci/config" "$o/.config"
 export KBUILD_BUILD_VERSION=1 KBUILD_BUILD_HOST=fig-ksun KBUILD_BUILD_USER=builder
-KBUILD_BUILD_TIMESTAMP="$(git -C "$src" log -1 --format=%cd --date=format:'%a %b %e %T UTC %Y')"
+KBUILD_BUILD_TIMESTAMP="$(git -C "$src" log -1 --format=%cd --date=format-local:'%a %b %e %T UTC %Y')"
 export KBUILD_BUILD_TIMESTAMP
 jobs=$(nproc)
 if ((jobs > 6)); then jobs=6; fi
@@ -36,6 +36,9 @@ build_kernel() {
 }
 build_kernel olddefconfig
 cmp "$ci/config" "$o/.config"
+# RC2 keeps RC1 entry.S. Check the full object after normalizing GAS padding.
+build_kernel arch/arm64/kernel/entry.o
+python3 "$ci/entry-padding.py" "$o/arch/arm64/kernel/entry.o"
 build_kernel Image.gz
 cmp "$ci/config" "$o/.config"
 grep -Fx "4.9.148-FIG-$version" "$o/include/config/kernel.release"
