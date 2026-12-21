@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '内核版本。v1b-rc1 会强制比对原始镜像 SHA-256，修改源码后请换版本号'
+        description: 'RC2 测试分支，BakaSU v1.0.0'
         required: true
-        default: v1b-rc1
+        default: v1b-rc2
         type: string
 permissions:
   contents: read

@@ -9,7 +9,7 @@ size = 24 * 1024**2
 if not 0 < len(data) <= size-2048:
     raise ValueError('partition capacity')
 raw = gzip.decompress(data)
-if raw[56:60] != b'ARM\x64' or f'Linux version 4.9.148-FIG-{version} '.encode() not in raw or b'v4.1.0-963810b7' not in raw:
+if raw[56:60] != b'ARM\x64' or f'Linux version 4.9.148-FIG-{version} '.encode() not in raw or b'v1.0.0-5a0e8dd6' not in raw:
     raise ValueError('ARM64, kernel release or BakaSU mismatch')
 header = bytearray(2048)
 struct.pack_into('<8s10I', header, 0, b'ANDROID!', len(data), 0x480000, 0, 0x10400000, 0, 0x1300000, 0x7e00000, 2048, 0, 0x1200014a)
