@@ -8,8 +8,12 @@ ci=$src/.fig-ci
 version=${1:-v1b-rc2}
 [[ $version != v1b-rc1 ]]
 [[ $version =~ ^[a-z0-9][a-z0-9.-]{0,30}$ && $version != *..* ]]
-# Keep the DWARF path fixed for the verified entry.o comparison.
-o=$root/out/v1b-rc2
+if [[ $version == v1b-rc2 ]]; then
+ # Keep the DWARF path fixed for the verified entry.o comparison.
+ o=$root/out/v1b-rc2
+else
+ o=$root/out/$version
+fi
 a=$root/output
 mkdir -p "$a" "$o" tools
 test ! -e "$o/.config"
@@ -37,9 +41,11 @@ build_kernel() {
 }
 build_kernel olddefconfig
 cmp "$ci/config" "$o/.config"
-# RC2 keeps RC1 entry.S. Check the full object after normalizing GAS padding.
-build_kernel arch/arm64/kernel/entry.o
-python3 "$ci/entry-padding.py" "$o/arch/arm64/kernel/entry.o"
+if [[ $version == v1b-rc2 ]]; then
+ # RC2 keeps RC1 entry.S. Check the full object after normalizing GAS padding.
+ build_kernel arch/arm64/kernel/entry.o
+ python3 "$ci/entry-padding.py" "$o/arch/arm64/kernel/entry.o"
+fi
 build_kernel Image.gz
 cmp "$ci/config" "$o/.config"
 grep -Fx "4.9.148-FIG-$version" "$o/include/config/kernel.release"
