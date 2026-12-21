@@ -8,7 +8,8 @@ ci=$src/.fig-ci
 version=${1:-v1b-rc2}
 [[ $version != v1b-rc1 ]]
 [[ $version =~ ^[a-z0-9][a-z0-9.-]{0,30}$ && $version != *..* ]]
-o=$root/out/$version
+# Keep the DWARF path fixed for the verified entry.o comparison.
+o=$root/out/v1b-rc2
 a=$root/output
 mkdir -p "$a" "$o" tools
 test ! -e "$o/.config"

@@ -3,14 +3,47 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'RC2 测试分支，BakaSU v1.0.0'
+        description: 'v1b-rc2 打包实机版，v1b-rc1 复编旧版，新版本号编译并打包'
         required: true
         default: v1b-rc2
         type: string
 permissions:
   contents: read
 jobs:
+  tested-rc2:
+    if: inputs.version == 'v1b-rc2'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .fig-ci/ak3
+          sparse-checkout-cone-mode: false
+      - name: Retrieve the exact hardware-tested RC2 partition
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input output
+          if ! gh release download fig-v1b-rc2 -R "$GITHUB_REPOSITORY" -p FIG-Kernel-v1b-rc2.img -D input; then
+            gh run download 50792455861 -R "$GITHUB_REPOSITORY" -n FIG-AL10-50792455861-1 -D input
+          fi
+          echo '8a7040ac1449586dc46ddcc64b24bae0a162165bd6cce53e584c8a0f27acf1da  input/FIG-Kernel-v1b-rc2.img' | sha256sum -c -
+      - name: Package and test AnyKernel3
+        run: bash .fig-ci/ak3/package.sh v1b-rc2 input output
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FIG-AK3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
   build:
+    if: inputs.version != 'v1b-rc2'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     container: ubuntu:22.04
@@ -25,6 +58,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.version == 'v1b-rc1' && '6c073ae789cdfb8cb3fb7388a25a64cd7eb21c3b' || github.sha }}
       - name: Build and verify
         shell: bash
         run: |
@@ -33,6 +67,27 @@ jobs:
           cp -a "$GITHUB_WORKSPACE/." "$src/"
           git config --global --add safe.directory "$src"
           bash "$src/.fig-ci/build.sh" "$VERSION"
+      - name: Get current packager for historical RC1
+        if: inputs.version == 'v1b-rc1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: packaging
+          sparse-checkout: .fig-ci/ak3
+          sparse-checkout-cone-mode: false
+      - name: Package and test AnyKernel3
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=.fig-ci/ak3
+          if [[ "$VERSION" == v1b-rc1 ]]; then dir=packaging/.fig-ci/ak3; fi
+          bash "$dir/package.sh" "$VERSION" /home/builder/fig-ksun/output ak3-output
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FIG-AK3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ak3-output/
+          if-no-files-found: error
+          retention-days: 7
       - name: Save build files and diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
