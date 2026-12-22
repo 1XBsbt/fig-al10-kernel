@@ -6,7 +6,7 @@ index 5ee0c697..e6157bd9 100644
      scontext2 = kmemdup_nul(scontext, scontext_len, gfp_flags);
      if (!scontext2)
          return -ENOMEM;
-+    if (unlikely(strstr(scontext2, :adbroot:))) {
++    if (unlikely(strstr(scontext2, ":adbroot:"))) {
 +        kfree(scontext2);
 +        return -EINVAL;
 +    }
@@ -17,7 +17,7 @@ index 5ee0c697..e6157bd9 100644
      scontext2 = kmemdup_nul(scontext, scontext_len, GFP_KERNEL);
      if (!scontext2)
          return -ENOMEM;
-+    if (unlikely(strstr(scontext2, :adbroot:))) {
++    if (unlikely(strstr(scontext2, ":adbroot:"))) {
 +        kfree(scontext2);
 +        return -EINVAL;
 +    }
