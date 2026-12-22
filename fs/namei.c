@@ -37,6 +37,7 @@
 #include <linux/hash.h>
 #include <linux/bitops.h>
 #include <linux/init_task.h>
+#include <linux/magic.h>
 #include <asm/uaccess.h>
 #include <linux/hisi/hisi_hkip.h>
 
@@ -2352,6 +2353,54 @@ static int path_lookupat(struct nameidata *nd, unsigned flags, struct path *path
 	return err;
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+
+static bool fig_hide_match_dentry(const struct dentry *d)
+{
+	const struct dentry *p;
+
+	if (!d)
+		return false;
+
+	if (unlikely(d->d_name.len == 5 &&
+		     !memcmp(d->d_name.name, "scene", 5))) {
+		p = d->d_parent;
+		if (p && IS_ROOT(p) && d->d_sb &&
+		    d->d_sb->s_magic == TMPFS_MAGIC)
+			return ksu_is_unprivileged_app();
+		return false;
+	}
+
+	if (unlikely(d->d_name.len == 17 &&
+		     !strncasecmp(d->d_name.name, "com.omarea.vtools", 17))) {
+		p = d->d_parent;
+		if (p && p->d_name.len == 4 &&
+		    !strncasecmp(p->d_name.name, "data", 4)) {
+			const struct dentry *gp = p->d_parent;
+			if (gp && gp->d_name.len == 7 &&
+			    !strncasecmp(gp->d_name.name, "Android", 7))
+				return ksu_is_unprivileged_app();
+		}
+	}
+	return false;
+}
+
+static bool fig_hide_should_deny_dentry(const struct dentry *dentry)
+{
+	bool deny;
+
+	if (unlikely(!dentry))
+		return false;
+	rcu_read_lock();
+	deny = unlikely(fig_hide_match_dentry(dentry)) ||
+	       (dentry->d_parent && dentry->d_parent != dentry &&
+		unlikely(fig_hide_match_dentry(dentry->d_parent)));
+	rcu_read_unlock();
+	return deny;
+}
+#endif
+
 static int filename_lookup(int dfd, struct filename *name, unsigned flags,
 			   struct path *path, struct path *root)
 {
@@ -2370,8 +2419,15 @@ static int filename_lookup(int dfd, struct filename *name, unsigned flags,
 	if (unlikely(retval == -ESTALE))
 		retval = path_lookupat(&nd, flags | LOOKUP_REVAL, path);
 
-	if (likely(!retval))
+	if (likely(!retval)) {
+#ifdef CONFIG_KSU
+		if (unlikely(fig_hide_should_deny_dentry(path->dentry))) {
+			path_put(path);
+			retval = -ENOENT;
+		} else
+#endif
 		audit_inode(name, path->dentry, flags & LOOKUP_PARENT);
+	}
 	restore_nameidata();
 	putname(name);
 	return retval;
@@ -3627,6 +3683,13 @@ struct file *do_filp_open(int dfd, struct filename *pathname,
 	if (unlikely(filp == ERR_PTR(-ESTALE)))
 		filp = path_openat(&nd, op, flags | LOOKUP_REVAL);
 	restore_nameidata();
+#ifdef CONFIG_KSU
+	if (!IS_ERR(filp) &&
+	    unlikely(fig_hide_should_deny_dentry(filp->f_path.dentry))) {
+		fput(filp);
+		filp = ERR_PTR(-ENOENT);
+	}
+#endif
 	return filp;
 }
 

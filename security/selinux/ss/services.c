@@ -40,6 +40,7 @@
  *	the Free Software Foundation, version 2.
  */
 #include <linux/kernel.h>
+#include <linux/interrupt.h>
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/spinlock.h>
@@ -1388,6 +1389,10 @@ out:
 	return rc;
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+#endif
+
 static int security_context_to_sid_core(const char *scontext, u32 scontext_len,
 					u32 *sid, u32 def_sid, gfp_t gfp_flags,
 					int force)
@@ -1418,6 +1423,15 @@ static int security_context_to_sid_core(const char *scontext, u32 scontext_len,
 		goto out;
 	}
 	*sid = SECSID_NULL;
+
+#ifdef CONFIG_KSU
+	if (unlikely(!force && !in_interrupt() &&
+		     strstr(scontext2, ":adbroot:") &&
+		     ksu_is_unprivileged_app())) {
+		rc = -EINVAL;
+		goto out;
+	}
+#endif
 
 	if (force) {
 		/* Save another copy for storing in uninterpreted form */

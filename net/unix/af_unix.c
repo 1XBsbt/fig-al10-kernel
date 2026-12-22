@@ -2792,6 +2792,10 @@ static void unix_seq_stop(struct seq_file *seq, void *v)
 	spin_unlock(&unix_table_lock);
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+#endif
+
 static int unix_seq_show(struct seq_file *seq, void *v)
 {
 
@@ -2802,6 +2806,17 @@ static int unix_seq_show(struct seq_file *seq, void *v)
 		struct sock *s = v;
 		struct unix_sock *u = unix_sk(s);
 		unix_state_lock(s);
+
+#ifdef CONFIG_KSU
+		if (u->addr && !UNIX_ABSTRACT(s) && ksu_is_unprivileged_app()) {
+			int path_len = u->addr->len - sizeof(short);
+			if (path_len >= 10 &&
+			    !strncmp(u->addr->name->sun_path, "/data/adb/", 10)) {
+				unix_state_unlock(s);
+				return 0;
+			}
+		}
+#endif
 
 		seq_printf(seq, "%pK: %08X %08X %08X %04X %02X %5lu",
 			s,

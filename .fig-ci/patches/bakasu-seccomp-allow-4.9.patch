@@ -26,7 +26,7 @@ diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
 index 56ec5e54..96ce2487 100644
 --- a/kernel/infra/seccomp_cache.c
 +++ b/kernel/infra/seccomp_cache.c
-@@ -64,4 +64,17 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
+@@ -64,4 +64,26 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
      }
  #endif
  }
@@ -44,5 +44,14 @@ index 56ec5e54..96ce2487 100644
 +    if (likely(this_syscall != ksu_get_syscall_no(reboot)))
 +        return false;
 +    return ksu_is_allow_uid_for_current(current_uid().val);
++}
++
++bool ksu_is_unprivileged_app(void)
++{
++    uid_t uid = current_uid().val;
++
++    if (likely(uid < FIRST_APPLICATION_UID))
++        return false;
++    return !ksu_is_allow_uid_for_current(uid);
 +}
 +#endif
