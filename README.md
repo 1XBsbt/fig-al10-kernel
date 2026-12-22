@@ -5,11 +5,12 @@
 **Huawei Enjoy 7S (`HWFIG` / Kirin 659 `hi6250`) · Linux 4.9.148 · LeaOS 20 (Android 13) · BakaSU v1.0.0**
 
 [![Latest Release](https://img.shields.io/github/v/release/1XBsbt/fig-al10-kernel?label=Latest&color=2ea44f)](https://github.com/1XBsbt/fig-al10-kernel/releases/latest)
+[![Pre-release](https://img.shields.io/github/v/release/1XBsbt/fig-al10-kernel?include_prereleases&label=Testing&color=d97706)](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1c-rc1)
 [![Build FIG-AL10 Kernel](https://github.com/1XBsbt/fig-al10-kernel/actions/workflows/build-kernel.yml/badge.svg)](https://github.com/1XBsbt/fig-al10-kernel/actions/workflows/build-kernel.yml)
 [![Check BakaSU upstream](https://img.shields.io/github/actions/workflow/status/1XBsbt/fig-al10-kernel/check-bakasu.yml?label=BakaSU%20Watcher)](https://github.com/1XBsbt/fig-al10-kernel/actions/workflows/check-bakasu.yml)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](COPYING)
 
-**[手机直接下载最新版 AnyKernel3 ZIP（V1-B RC2）](https://github.com/1XBsbt/fig-al10-kernel/releases/download/fig-v1b-rc2/FIG-AL10-v1b-rc2-AnyKernel3.zip)** · [发布说明与校验文件](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1b-rc2) · [历史稳定回退 V1-A.2](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1a.2) · [所有发布](https://github.com/1XBsbt/fig-al10-kernel/releases)
+**[手机直接下载正式版 V1-B（AnyKernel3 ZIP）](https://github.com/1XBsbt/fig-al10-kernel/releases/download/fig-v1b-rc2/FIG-AL10-v1b-rc2-AnyKernel3.zip)** · [V1-C RC1 测试版（含 swapoff 加速）](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1c-rc1) · [历史稳定回退 V1-A.2](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1a.2) · [所有发布](https://github.com/1XBsbt/fig-al10-kernel/releases)
 
 </div>
 
@@ -29,8 +30,9 @@
 
 | 版本 | 状态 | BakaSU | 核心内容与验证进度 | 下载入口 |
 | :--- | :--- | :--- | :--- | :--- |
-| **V1-B RC2** | `Latest`（当前正式版） | v1.0.0 (`35341` / UAPI 7) | 电池计量 + F2FS 修复 + BakaSU v1.0.0。完整 IMG 与 AnyKernel3 刷写链路（设备校验、备份、写入、整分区回读、重启）均已实机验证通过 | [AnyKernel3 ZIP](https://github.com/1XBsbt/fig-al10-kernel/releases/download/fig-v1b-rc2/FIG-AL10-v1b-rc2-AnyKernel3.zip) · [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1b-rc2) |
-| **V1-A.2** | `稳定回退基线` | `30701` / UAPI 6 | F2FS 自动重启 3/3 实机通过，不含电池计量改动，适合作为经典回退版本 | [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1a.2) |
+| **V1-B** | `Latest`（当前正式版） | v1.0.0 (`35341` / UAPI 7) | 电池计量 + F2FS 修复 + BakaSU v1.0.0。完整 IMG 与 AnyKernel3 刷写链路均已实机验证通过（镜像沿用已验收的 `fig-v1b-rc2` 构建） | [AnyKernel3 ZIP](https://github.com/1XBsbt/fig-al10-kernel/releases/download/fig-v1b-rc2/FIG-AL10-v1b-rc2-AnyKernel3.zip) · [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1b-rc2) |
+| **V1-C RC1** | `Pre-release`（测试版） | v1.0.0 (`35341` / UAPI 7) | 在 V1-B 基础上新增主线 `swapoff` 线性化加速（`b56a2d8af914` + 7 项修复），已通过 AK3 实刷与 4 GiB zRAM 调容测试，日常观察中 | [AnyKernel3 ZIP](https://github.com/1XBsbt/fig-al10-kernel/releases/download/fig-v1c-rc1/FIG-AL10-v1c-rc1-AnyKernel3.zip) · [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1c-rc1) |
+| **V1-A.2** | `历史稳定基线` | `30701` / UAPI 6 | F2FS 自动重启 3/3 实机通过，不含电池计量改动，适合作为经典回退版本 | [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1a.2) |
 | **V1-B RC1** | `Pre-release` | `30701` / UAPI 6 | 首个电池计量候选版，保留用于对比与云端复现校验 | [Release](https://github.com/1XBsbt/fig-al10-kernel/releases/tag/fig-v1b-rc1) |
 
 > [!NOTE]
