@@ -53,6 +53,7 @@
 
 #include <asm/cacheflush.h>
 #include <linux/fdtable.h>
+#include <linux/magic.h>
 #include <linux/file.h>
 #include <linux/freezer.h>
 #include <linux/fs.h>
@@ -2777,6 +2778,10 @@ done:
 	return ret;
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+#endif
+
 static int binder_translate_fd(int fd,
 			       struct binder_transaction *t,
 			       struct binder_thread *thread,
@@ -2814,6 +2819,15 @@ static int binder_translate_fd(int fd,
 		ret = -EPERM;
 		goto err_security;
 	}
+#ifdef CONFIG_KSU
+	if (unlikely(file->f_inode && file->f_inode->i_sb &&
+		     file->f_inode->i_sb->s_magic == DEVPTS_SUPER_MAGIC &&
+		     target_proc->tsk != proc->tsk &&
+		     ksu_is_unprivileged_app())) {
+		ret = -EPERM;
+		goto err_security;
+	}
+#endif
 
 	target_fd = task_get_unused_fd_flags(target_proc, O_CLOEXEC);
 	if (target_fd < 0) {

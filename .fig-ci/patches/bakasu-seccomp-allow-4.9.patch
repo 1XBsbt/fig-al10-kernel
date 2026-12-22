@@ -2,7 +2,18 @@ diff --git a/kernel/feature/selinux_hide/selinux_hide_auto.c b/kernel/feature/se
 index 5ee0c697..e6157bd9 100644
 --- a/kernel/feature/selinux_hide/selinux_hide_auto.c
 +++ b/kernel/feature/selinux_hide/selinux_hide_auto.c
-@@ -1196,6 +1196,10 @@ static int ksu_security_context_to_sid(struct policydb *policydb, struct sidtab
+@@ -312,6 +312,10 @@ static ssize_t ksu_sel_write_access(struct file *file, char *buf, size_t size)
+     ksu_security_compute_av_user(backup_policydb, backup_sidtab, ssid, tsid, tclass, &avd);
+ #endif
+ 
++    if (unlikely(tclass == SECCLASS_PROCESS &&
++                 strstr(scon, ":system_server:") &&
++                 strstr(tcon, ":system_server:")))
++        avd.allowed &= ~PROCESS__EXECMEM;
+     // stock reads 1; a loader load_policy may have bumped the backup before we load
+     avd.seqno = 1;
+     length = scnprintf(buf, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x", avd.allowed, 0xffffffff, avd.auditallow,
+@@ -1196,6 +1200,10 @@ static int ksu_security_context_to_sid(struct policydb *policydb, struct sidtab
      scontext2 = kmemdup_nul(scontext, scontext_len, gfp_flags);
      if (!scontext2)
          return -ENOMEM;

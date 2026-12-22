@@ -62,6 +62,7 @@
 #include <linux/interrupt.h>
 #include <linux/netdevice.h>	/* for network interface checks */
 #include <net/netlink.h>
+#include <linux/rtnetlink.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
 #include <linux/dccp.h>
@@ -5004,6 +5005,10 @@ static int selinux_tun_dev_open(void *security)
 	return 0;
 }
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+#endif
+
 static int selinux_nlmsg_perm(struct sock *sk, struct sk_buff *skb)
 {
 	int err = 0;
@@ -5016,6 +5021,15 @@ static int selinux_nlmsg_perm(struct sock *sk, struct sk_buff *skb)
 		goto out;
 	}
 	nlh = nlmsg_hdr(skb);
+
+#ifdef CONFIG_KSU
+	if (unlikely(sksec->sclass == SECCLASS_NETLINK_ROUTE_SOCKET &&
+		     nlh->nlmsg_type == RTM_GETLINK &&
+		     ksu_is_unprivileged_app())) {
+		err = -EACCES;
+		goto out;
+	}
+#endif
 
 	err = selinux_nlmsg_lookup(sksec->sclass, nlh->nlmsg_type, &perm);
 	if (err) {
