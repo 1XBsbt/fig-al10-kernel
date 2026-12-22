@@ -27,6 +27,10 @@ git -C src/baka fetch "$ci/baka-v1.bundle" fig-upstream-v1
 git -C src/baka merge --ff-only FETCH_HEAD
 test "$(git -C "$src/KernelSU" rev-parse HEAD)" = 5a0e8dd6cbfe62690d8060a3c3e98d35fe686eac
 test "$(git -C src/baka rev-list --count HEAD)" = 4641
+if [[ -f "$ci/patches/bakasu-seccomp-allow-4.9.patch" ]]; then
+ git -C src/baka apply --check "$ci/patches/bakasu-seccomp-allow-4.9.patch"
+ git -C src/baka apply "$ci/patches/bakasu-seccomp-allow-4.9.patch"
+fi
 test -z "$(git -C "$src" status --porcelain)"
 git -C "$src" rev-parse HEAD > "$a/build-info.txt"
 git -C src/baka rev-parse HEAD >> "$a/build-info.txt"

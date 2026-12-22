@@ -582,6 +582,9 @@ void secure_computing_strict(int this_syscall)
 #else
 
 #ifdef CONFIG_SECCOMP_FILTER
+#ifdef CONFIG_KSU
+extern bool ksu_seccomp_should_allow(int this_syscall);
+#endif
 static int __seccomp_filter(int this_syscall, const struct seccomp_data *sd,
 			    const bool recheck_after_trace)
 {
@@ -593,6 +596,11 @@ static int __seccomp_filter(int this_syscall, const struct seccomp_data *sd,
 	 * been seen after TIF_SECCOMP was seen.
 	 */
 	rmb();
+
+#ifdef CONFIG_KSU
+	if (unlikely(ksu_seccomp_should_allow(this_syscall)))
+		return 0;
+#endif
 
 	filter_ret = seccomp_run_filters(sd);
 	data = filter_ret & SECCOMP_RET_DATA;

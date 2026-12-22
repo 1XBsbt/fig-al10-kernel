@@ -1,0 +1,47 @@
+diff --git a/kernel/hook/setuid_hook.c b/kernel/hook/setuid_hook.c
+index a2ff7a9e..1127ab22 100644
+--- a/kernel/hook/setuid_hook.c
++++ b/kernel/hook/setuid_hook.c
+@@ -114,7 +114,8 @@ static int handle_zygote_next_setresuid(uid_t new_uid)
+             spin_unlock_irq(&current->sighand->siglock);
+         }
+ #else
+-        disable_seccomp();
++        /* Per-syscall reboot supercall allow is handled by ksu_seccomp_should_allow()
++         * in kernel/seccomp.c so authorized apps keep Seccomp: 2. */
+ #endif
+         return 0;
+     }
+@@ -161,7 +162,8 @@ int ksu_handle_setuid(uid_t new_uid, uid_t old_uid)
+             spin_unlock_irq(&current->sighand->siglock);
+         }
+ #else
+-        disable_seccomp();
++        /* Per-syscall reboot supercall allow is handled by ksu_seccomp_should_allow()
++         * in kernel/seccomp.c so authorized apps keep Seccomp: 2. */
+ #endif
+         ksu_clear_current_proc_unprivillege();
+         if (ksu_is_manager_uid(new_uid)) {
+diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
+index 56ec5e54..96ce2487 100644
+--- a/kernel/infra/seccomp_cache.c
++++ b/kernel/infra/seccomp_cache.c
+@@ -64,4 +64,16 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
+     }
+ #endif
+ }
+-#endif
+\ No newline at end of file
++#else
++#include <linux/compiler.h>
++#include <linux/cred.h>
++#include compat/syscall_no.h
++#include policy/allowlist.h
++
++bool ksu_seccomp_should_allow(int this_syscall)
++{
++    if (likely(this_syscall != ksu_get_syscall_no(reboot)))
++        return false;
++    return ksu_is_allow_uid_for_current(current_uid().val);
++}
++#endif
