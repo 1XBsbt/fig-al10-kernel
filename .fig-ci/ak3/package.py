@@ -16,6 +16,7 @@ KNOWN = {
     "v1c.2-rc2": "2e558ddf816aa9db370a230c8836a6084b3f0d756655025f86bbb7af665a481b",
     "v1c.2-rc3": "364904e02f49876c84d19daa0ecd1329b0f638cf1d805eccf02fa050c9f27348",
     "v1c.2-rc4": "f4ca73da8d607a39f1a7a530dff3d096c58e4594915fc0a38dcff5235cd8f562",
+    "v1c.2-rc5": "2e0d76fe24d87a1d59d451bf10445d0a847ec955f77a724bbf886e974ff1fae8",
 }
 def require(ok, reason):
     if not ok:
