@@ -17,7 +17,7 @@ index 5ee0c697..e6157bd9 100644
 +    if (unlikely(tclass == SECCLASS_FILE &&
 +                 strstr(scon, ":system_server:") &&
 +                 strstr(tcon, ":apk_data_file:")))
-+        avd.allowed &= ~FILE__EXECUTE;
++        avd.allowed &= ~(1U << 14); /* Android 13 file:execute perm=15 */
      // stock reads 1; a loader load_policy may have bumped the backup before we load
      avd.seqno = 1;
      length = scnprintf(buf, SIMPLE_TRANSACTION_LIMIT, "%x %x %x %x %u %x", avd.allowed, 0xffffffff, avd.auditallow,
