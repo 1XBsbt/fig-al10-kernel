@@ -1,3 +1,29 @@
+diff --git a/kernel/feature/selinux_hide/selinux_hide_auto.c b/kernel/feature/selinux_hide/selinux_hide_auto.c
+index 5ee0c697..e6157bd9 100644
+--- a/kernel/feature/selinux_hide/selinux_hide_auto.c
++++ b/kernel/feature/selinux_hide/selinux_hide_auto.c
+@@ -1196,6 +1196,10 @@ static int ksu_security_context_to_sid(struct policydb *policydb, struct sidtab
+     scontext2 = kmemdup_nul(scontext, scontext_len, gfp_flags);
+     if (!scontext2)
+         return -ENOMEM;
++    if (unlikely(strstr(scontext2, :adbroot:))) {
++        kfree(scontext2);
++        return -EINVAL;
++    }
+ 
+     // removed: if (!selinux_initialized())
+     *sid = SECSID_NULL;
+@@ -1400,6 +1404,10 @@ static int security_context_to_sid_live(const char *scontext, u32 scontext_len,
+     scontext2 = kmemdup_nul(scontext, scontext_len, GFP_KERNEL);
+     if (!scontext2)
+         return -ENOMEM;
++    if (unlikely(strstr(scontext2, :adbroot:))) {
++        kfree(scontext2);
++        return -EINVAL;
++    }
+ 
+     *sid = SECSID_NULL;
+ retry:
 diff --git a/kernel/hook/setuid_hook.c b/kernel/hook/setuid_hook.c
 index a2ff7a9e..1127ab22 100644
 --- a/kernel/hook/setuid_hook.c
@@ -23,7 +49,7 @@ index a2ff7a9e..1127ab22 100644
          ksu_clear_current_proc_unprivillege();
          if (ksu_is_manager_uid(new_uid)) {
 diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
-index 56ec5e54..96ce2487 100644
+index 56ec5e54..8e90530e 100644
 --- a/kernel/infra/seccomp_cache.c
 +++ b/kernel/infra/seccomp_cache.c
 @@ -64,4 +64,26 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)

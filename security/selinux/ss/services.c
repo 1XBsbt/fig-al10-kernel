@@ -1458,19 +1458,9 @@ out:
  * Returns -%EINVAL if the context is invalid, -%ENOMEM if insufficient
  * memory is available, or 0 on success.
  */
-#ifdef CONFIG_KSU
-extern bool ksu_is_unprivileged_app(void);
-#endif
-
 int security_context_to_sid(const char *scontext, u32 scontext_len, u32 *sid,
 			    gfp_t gfp)
 {
-#ifdef CONFIG_KSU
-	if (unlikely(scontext && scontext_len >= 9 &&
-		     strnstr(scontext, ":adbroot:", scontext_len) &&
-		     ksu_is_unprivileged_app()))
-		return -EINVAL;
-#endif
 	return security_context_to_sid_core(scontext, scontext_len,
 					    sid, SECSID_NULL, gfp, 0);
 }
