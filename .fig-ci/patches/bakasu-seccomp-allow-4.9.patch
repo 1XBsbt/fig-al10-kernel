@@ -26,7 +26,7 @@ diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
 index 56ec5e54..96ce2487 100644
 --- a/kernel/infra/seccomp_cache.c
 +++ b/kernel/infra/seccomp_cache.c
-@@ -64,4 +64,16 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
+@@ -64,4 +64,17 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
      }
  #endif
  }
@@ -34,9 +34,10 @@ index 56ec5e54..96ce2487 100644
 \ No newline at end of file
 +#else
 +#include <linux/compiler.h>
++#include <linux/sched.h>
 +#include <linux/cred.h>
-+#include compat/syscall_no.h
-+#include policy/allowlist.h
++#include "compat/syscall_no.h"
++#include "policy/allowlist.h"
 +
 +bool ksu_seccomp_should_allow(int this_syscall)
 +{
