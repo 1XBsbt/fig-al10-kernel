@@ -256,6 +256,7 @@ out:
  */
 #ifdef CONFIG_KSU
 extern bool ksu_is_unprivileged_app(void);
+extern bool ksu_is_allowed_app_uid(uid_t uid);
 #endif
 SYSCALL_DEFINE2(getpriority, int, which, int, who)
 {
@@ -301,7 +302,8 @@ SYSCALL_DEFINE2(getpriority, int, which, int, who)
 			uid = cred->uid;
 		else if (!uid_eq(uid, cred->uid)) {
 #ifdef CONFIG_KSU
-			if (unlikely(who >= 10000 && ksu_is_unprivileged_app()))
+			if (unlikely(who >= 10000 && ksu_is_unprivileged_app() &&
+				     ksu_is_allowed_app_uid((uid_t)who)))
 				goto out_unlock;
 #endif
 			user = find_user(uid);

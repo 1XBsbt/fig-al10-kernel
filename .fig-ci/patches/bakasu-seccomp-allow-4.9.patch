@@ -71,7 +71,7 @@ diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
 index 56ec5e54..8e90530e 100644
 --- a/kernel/infra/seccomp_cache.c
 +++ b/kernel/infra/seccomp_cache.c
-@@ -64,4 +64,26 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
+@@ -64,4 +64,34 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
      }
  #endif
  }
@@ -98,5 +98,12 @@ index 56ec5e54..8e90530e 100644
 +    if (likely(uid < FIRST_APPLICATION_UID))
 +        return false;
 +    return !ksu_is_allow_uid_for_current(uid);
++}
++
++bool ksu_is_allowed_app_uid(uid_t uid)
++{
++    if (likely(uid < FIRST_APPLICATION_UID))
++        return false;
++    return ksu_is_allow_uid_for_current(uid);
 +}
 +#endif

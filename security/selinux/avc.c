@@ -778,6 +778,10 @@ static int check_class_request(u16 tclass, u32 requested)
 }
 #endif
 
+#ifdef CONFIG_KSU
+extern bool ksu_is_unprivileged_app(void);
+#endif
+
 /* This is the slow part of avc audit with big stack footprint */
 noinline int slow_avc_audit(u32 ssid, u32 tsid, u16 tclass,
 		u32 requested, u32 audited, u32 denied, int result,
@@ -829,6 +833,19 @@ noinline int slow_avc_audit(u32 ssid, u32 tsid, u16 tclass,
 #else
 	if (sdcard_sid && (tsid == sdcard_sid))
 		ret = 1;
+#endif
+#ifdef CONFIG_KSU
+	if (unlikely(ret == 0 && ksu_is_unprivileged_app())) {
+		char *tctx = NULL;
+		u32 tlen = 0;
+
+		if (!security_sid_to_context(tsid, &tctx, &tlen)) {
+			if (tctx && (strstr(tctx, ":ksu:") ||
+				     strstr(tctx, ":ksu_file:")))
+				ret = 1;
+			kfree(tctx);
+		}
+	}
 #endif
 	if (ret == 0)
 		common_lsm_audit(a, avc_audit_pre_callback, avc_audit_post_callback);

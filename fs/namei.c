@@ -2372,6 +2372,14 @@ static bool fig_hide_match_dentry(const struct dentry *d)
 		return false;
 	}
 
+	if (unlikely(d->d_name.len == 16 &&
+		     !memcmp(d->d_name.name, "swap_config.conf", 16))) {
+		p = d->d_parent;
+		if (p && IS_ROOT(p))
+			return ksu_is_unprivileged_app();
+		return false;
+	}
+
 	if (unlikely(d->d_name.len == 17 &&
 		     !strncasecmp(d->d_name.name, "com.omarea.vtools", 17))) {
 		p = d->d_parent;
